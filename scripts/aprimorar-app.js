@@ -75,7 +75,7 @@ function comVariantes(mod) {
 
 /** Catálogo do t20-hayd-itens: importa os arquivos mesmo com o módulo inativo. */
 let _catalogo;
-async function carregarCatalogo() {
+export async function carregarCatalogo() {
   if (_catalogo !== undefined) return _catalogo;
   // O caminho relativo falha quando os módulos são servidos de pastas
   // versionadas ou de um CDN (The Forge, hospedagens): tenta também a
@@ -354,6 +354,50 @@ export async function aplicarAprimoramento(actor, alvo, calc) {
   return actor.items.get(item.id) ?? item;
 }
 
+/**
+ * Igual a aplicarAprimoramento para um item da loja, mas SEM gravar nada:
+ * devolve os dados do item novo já aprimorado (flags, preço, efeitos,
+ * registro na descrição), para criar vários de uma vez num só
+ * createEmbeddedDocuments (com `keepId: true`). Devolve null quando só dá
+ * pelo caminho antigo (T20 Hayd Itens numa versão sem montarDadosAprimorados).
+ */
+export async function dadosAprimorados(actor, doc, calc) {
+  const catalogo = await carregarCatalogo();
+  const data = doc.toObject();
+  data._id = foundry.utils.randomID();
+  data.system.qtd = 1;
+  const api = apiItens();
+  const viaApi = !!(api && catalogo && calc.sel.every(s => s.key) && elegivel(doc, catalogo));
+  let pronto = data;
+  if (viaApi) {
+    if (typeof api.efeitos?.montarDadosAprimorados !== 'function') return null;
+    pronto = api.efeitos.montarDadosAprimorados(
+      data,
+      calc.sel.map(s => (s.tipo === 'material' ? { key: s.key, tipo: 'material' } : { key: s.key })),
+      { precoFinal: calc.precoFinal, ator: actor },
+    );
+  } else {
+    pronto.system.preco = calc.precoFinal;
+    if (upgradesNativosDisponiveis() && pronto.system?.upgrades) {
+      for (const s of calc.sel) {
+        const nativo = upgradeNativo(s, doc);
+        if (!nativo) continue;
+        const cat = CATEGORIAS_NATIVAS[s.tipo];
+        const lista = new Set(pronto.system.upgrades[cat] ?? []);
+        lista.add(nativo.uuid);
+        pronto.system.upgrades[cat] = [...lista];
+      }
+    }
+  }
+  // O mesmo registro de gravarRegistro: flag da loja e bloco na descrição.
+  const entradas = calc.sel.map(s => ({ nome: s.nome, tipo: s.tipo, beneficio: s.beneficio, especial: s.especial }));
+  foundry.utils.setProperty(pronto, `flags.${MODULE_ID}.aprimoramentos`, { nMelhorias: calc.totalM, nEncantos: calc.totalE, entradas });
+  const atual = pronto.system?.description?.value ?? '';
+  const bloco = blocoDescricao(entradas);
+  foundry.utils.setProperty(pronto, 'system.description.value', RE_BLOCO.test(atual) ? atual.replace(RE_BLOCO, bloco) : `${bloco}${atual}`);
+  return pronto;
+}
+
 export class AprimorarApplication extends Application {
   /**
    * @param {ConstrucaoApplication} [plano] com a construção planejada ligada,
@@ -364,6 +408,8 @@ export class AprimorarApplication extends Application {
     this.shopApp = shopApp;
     this.actor = shopApp.actor;
     this._plano = plano;
+    /** Mestre aprimorando a prateleira de um Vendedor: aplica sem cobrar ninguém. */
+    this._mestre = !!options.mestre;
     this._etapa = 'escolher';
     this._fonte = 'inventario';
     this._alvo = null;
@@ -692,7 +738,7 @@ export class AprimorarApplication extends Application {
       <footer class="apr-rodape">
         <div class="apr-rodape-colunas">
           <div class="apr-pagamento">
-            <div class="apr-rodape-linha" ${this._plano ? 'hidden' : ''}>
+            <div class="apr-rodape-linha" ${this._plano || this._mestre ? 'hidden' : ''}>
               <label>Forma
                 <select name="modo">
                   <option value="buy" ${this._modo === 'buy' ? 'selected' : ''}>Comprar</option>
@@ -709,6 +755,7 @@ export class AprimorarApplication extends Application {
                 <label>Desconto (TP) <input type="number" name="desconto" min="0" step="0.1" value="${this._desconto}" /></label>
               </span>
             </div>
+            ${this._mestre ? '<p class="apr-dica">Sem custo: as entradas vão para o item da prateleira e o preço dele passa a ser o novo valor abaixo.</p>' : ''}
             ${this._plano ? '<p class="apr-dica">O teste, a CD, a fração e o tempo são definidos na lista de construção. O total abaixo usa 1/3 do valor.</p>' : ''}
             <p class="apr-dica">${modoApi}</p>
           </div>
@@ -719,7 +766,7 @@ export class AprimorarApplication extends Application {
             <div><span>Materiais</span> <b class="apr-p-mat"></b></div>
             <div><span>Custo base</span> <b class="apr-p-base"></b></div>
             <div><span>Novo valor do item</span> <b class="apr-p-final"></b></div>
-            <div class="apr-p-total-linha"><span>Total a pagar</span> <b class="apr-p-total"></b></div>
+            <div class="apr-p-total-linha" ${this._mestre ? 'hidden' : ''}><span>Total a pagar</span> <b class="apr-p-total"></b></div>
           </div>
         </div>
 
@@ -894,6 +941,15 @@ export class AprimorarApplication extends Application {
 
     if (this._plano) {
       this._plano.adicionarAprimoramento(this._alvo, calc);
+      return this.close();
+    }
+
+    if (this._mestre) {
+      const item = await aplicarAprimoramento(this.actor, this._alvo, calc);
+      if (!item) return;
+      // Peça aprimorada é única: não volta ao repor o estoque.
+      await item.update({ [`flags.${MODULE_ID}.-=reposicao`]: null });
+      ui.notifications.info(`${item.name}: aprimorado; novo valor ${precoDisplay(calc.precoFinal)}.`);
       return this.close();
     }
 

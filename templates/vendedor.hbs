@@ -1,0 +1,142 @@
+{{!-- templates/vendedor.hbs — Ficha do Mercador no estilo Vendedor (só quem é dono vê) --}}
+<form class="t20g-cf mc-form vd-form" autocomplete="off">
+  <header class="mc-topo">
+    <img class="mc-retrato" src="{{ator.img}}" alt="" data-edit="img" title="Trocar retrato">
+    <div class="mc-topo-texto">
+      <input class="mc-nome" type="text" name="name" value="{{ator.name}}" placeholder="Nome do vendedor">
+      <span class="t20g-apoio">Os jogadores negociam com dois cliques no token dele.</span>
+    </div>
+    <button type="button" class="t20g-btn t20g-btn--fantasma mc-ver-loja" data-tooltip="Acompanha a negociação de um jogador, ou abre a troca como os jogadores a veem."><i class="fa-solid fa-handshake"></i> Ver negociação</button>
+    <label class="mc-chave" data-tooltip="Fechado, os jogadores não negociam com este vendedor.">
+      <input type="checkbox" data-campo="ativo" {{checked cfg.ativo}}>
+      <span>Negociando</span>
+    </label>
+  </header>
+
+  <fieldset class="mc-tipo">
+    <legend><i class="fa-solid fa-shapes"></i> Tipo de comércio <span class="t20g-cf-dica">— muda esta ficha e o que os jogadores veem</span></legend>
+    <div class="mc-estilos" role="radiogroup" aria-label="Tipo de comércio">
+      {{#each estilos}}
+      <button type="button" class="mc-estilo {{#if ativo}}ativo{{/if}}" data-estilo="{{chave}}" role="radio" aria-checked="{{#if ativo}}true{{else}}false{{/if}}">
+        <i class="fa-regular {{#if ativo}}fa-circle-dot{{else}}fa-circle{{/if}} mc-estilo-marca"></i>
+        <i class="fa-solid {{icone}} mc-estilo-icone"></i>
+        <span><b>{{rotulo}}</b><small>{{resumo}}</small></span>
+      </button>
+      {{/each}}
+    </div>
+  </fieldset>
+
+  <div class="vd-corpo {{#unless cfg.ativo}}mc-fechada{{/unless}}">
+    <section class="vd-negocio">
+      {{!-- ── Dinheiro do vendedor ── --}}
+      <div class="vd-cartao vd-cartao--dinheiro">
+        <div class="vd-cartao-topo">
+          <h3 class="t20g-rotulo"><i class="fa-solid fa-coins"></i> Dinheiro</h3>
+          <span class="vd-total">{{#if cfg.caixaIlimitado}}sem fim{{else}}= T$ {{totalTP}}{{/if}}</span>
+        </div>
+        <div class="vd-moedas {{#if cfg.caixaIlimitado}}vd-apagado{{/if}}">
+          {{#each moedas}}
+          <label class="vd-moeda vd-moeda--{{chave}}" data-tooltip="{{nome}}">
+            <img src="modules/t20-hayd-loja/assets/moedas/moeda-{{chave}}.webp" alt="{{sigla}}">
+            <input type="number" name="system.dinheiro.{{chave}}" min="0" step="1" value="{{valor}}" aria-label="{{nome}}">
+          </label>
+          {{/each}}
+        </div>
+        <div class="vd-linhas">
+          <label class="mc-linha"><input type="checkbox" data-campo="caixaIlimitado" {{checked cfg.caixaIlimitado}}><span>Dinheiro sem fim</span></label>
+          <label class="mc-linha vd-direita" data-tooltip="Quanto o vendedor passa a ter quando você repõe o estoque. Um valor (500) ou uma rolagem (2d6*10). Vazio: o dinheiro não muda.">
+            <span>Ao repor, fica com</span>
+            <input type="text" class="t20g-campo vd-curto {{#if caixaInvalido}}vd-invalido{{/if}}" data-campo="caixaReposicao" value="{{cfg.caixaReposicao}}" placeholder="não muda">
+            <span class="t20g-apoio">T$</span>
+          </label>
+        </div>
+      </div>
+
+      {{!-- ── Preços ── --}}
+      <div class="vd-cartao">
+        <h3 class="t20g-rotulo"><i class="fa-solid fa-tags"></i> Preços</h3>
+        <div class="vd-ajuste">
+          <button type="button" class="t20g-btn t20g-btn--icone vd-passo" data-passo="-5" data-tooltip="5% mais barato" aria-label="5% mais barato"><i class="fa-solid fa-minus"></i></button>
+          <label class="vd-ajuste-campo"><input type="number" data-campo="ajuste" min="-100" max="400" step="1" value="{{ajuste.valor}}" aria-label="Ajuste de preço"><span>%</span></label>
+          <button type="button" class="t20g-btn t20g-btn--icone vd-passo" data-passo="5" data-tooltip="5% mais caro" aria-label="5% mais caro"><i class="fa-solid fa-plus"></i></button>
+        </div>
+        <div class="vd-ajuste-rotulo vd-ajuste-rotulo--{{ajuste.tipo}}">{{ajuste.rotulo}}</div>
+        <label class="mc-linha"><input type="checkbox" data-campo="aceitaVenda" {{checked cfg.aceitaVenda}}><span>Compra itens dos personagens</span></label>
+        <label class="mc-linha {{#unless cfg.aceitaVenda}}vd-apagado{{/unless}}" data-tooltip="Quanto do valor de tabela o vendedor paga pelo que os personagens vendem.">
+          <span>Paga</span>
+          <input type="number" class="t20g-campo mc-num" data-campo="precoVenda" min="0" max="100" value="{{cfg.precoVenda}}">
+          <span class="t20g-apoio">% do valor</span>
+        </label>
+      </div>
+
+      {{!-- ── Barganha ── --}}
+      <div class="vd-cartao">
+        <h3 class="t20g-rotulo"><i class="fa-solid fa-scale-balanced"></i> Barganha</h3>
+        <div class="vd-barganha">
+          <label class="vd-campo-rotulado">
+            <span>ND</span>
+            <select class="t20g-campo" data-campo="nd">
+              {{#each nds}}<option value="{{this.nd}}" {{#if this.ativo}}selected{{/if}}>{{this.nd}}</option>{{/each}}
+            </select>
+          </label>
+          <label class="vd-campo-rotulado" data-tooltip="Somado à Vontade do ND (+{{vontadeDoNd}}, Ameaças de Arton, Tabela 2-3). Ex.: +5 para um negociante duro de enrolar.">
+            <span>Bônus</span>
+            <input type="number" class="t20g-campo" data-campo="bonusBarganha" step="1" value="{{bonusBarganha}}" placeholder="+0">
+          </label>
+        </div>
+        <p class="vd-vontade-conta">Vontade <b>+{{vontadeDoNd}}</b> do ND{{#if bonusBarganha}} {{bonusTexto}} de bônus{{/if}}</p>
+        <button type="button" class="t20g-btn t20g-btn--primario vd-barganhar" data-tooltip="Rola a Vontade do vendedor contra a Diplomacia de quem barganha (Tormenta20, p. 118)."><i class="fa-solid fa-dice-d20"></i> Rolar Vontade (+{{vontade}})</button>
+      </div>
+    </section>
+
+    {{!-- ── Prateleira ── --}}
+    <section class="t20g-cf-grupo vd-prateleira">
+      <div class="vd-prateleira-topo">
+        <h3 class="t20g-rotulo"><i class="fa-solid fa-boxes-stacked"></i> Prateleira <span class="t20g-cf-dica">— {{estoque.tipos}} item(ns){{#if estoque.esgotados}}, {{estoque.esgotados}} esgotado(s){{/if}}</span></h3>
+        <button type="button" class="t20g-btn t20g-btn--fantasma vd-limpar" {{#unless pecas.length}}disabled{{/unless}} data-tooltip="Tira os itens da prateleira. Pergunta antes, e dá para tirar só os que vieram do Abastecer."><i class="fa-solid fa-broom"></i> Limpar</button>
+        <button type="button" class="t20g-btn t20g-btn--fantasma vd-variar" {{#unless podeVariar}}disabled{{/unless}} data-tooltip="{{#if podeVariar}}Troca os itens que vieram do Abastecer por um sorteio novo, com as mesmas escolhas da última vez. O que você pôs à mão fica.{{else}}Use Abastecer uma vez: Variar repete as escolhas dele.{{/if}}"><i class="fa-solid fa-shuffle"></i> Variar</button>
+        <button type="button" class="t20g-btn t20g-btn--fantasma vd-abastecer" data-tooltip="Põe itens na prateleira de uma vez: de compêndios, de uma tabela aleatória ou magias prontas como poção."><i class="fa-solid fa-dolly"></i> Abastecer</button>
+        <button type="button" class="t20g-btn t20g-btn--primario vd-repor" {{#unless pecas.length}}disabled{{/unless}} data-tooltip="Cada item volta à quantidade da coluna Repõe (rolando as fórmulas)."><i class="fa-solid fa-rotate"></i> Repor estoque</button>
+      </div>
+
+      {{#if pecas.length}}
+      <input type="search" class="t20g-campo mc-filtro" placeholder="Filtrar a prateleira…" value="{{filtro}}">
+      {{#if semPreco}}<p class="mc-aviso"><i class="fa-solid fa-triangle-exclamation"></i> {{semPreco}} item(ns) sem preço: os jogadores não os veem até ganharem um preço (abra o item para definir).</p>{{/if}}
+      <div class="mc-item vd-cabecalho {{#if comIdentificacao}}vd-com-olho{{/if}}" aria-hidden="true">
+        <span></span><span>Item</span><span>Preço (T$)</span><span>Final</span><span>Tem</span><span>Repõe</span><span></span>{{#if comIdentificacao}}<span></span>{{/if}}<span></span><span></span>
+      </div>
+      <ol class="mc-itens">
+        {{#each pecas}}
+        <li class="mc-item {{#if zerado}}zerado{{/if}} {{#unless final}}sem-preco{{/unless}} {{#if ../comIdentificacao}}vd-com-olho{{/if}}" data-item-id="{{id}}" data-busca="{{busca}}">
+          <img src="{{img}}" alt="" loading="lazy">
+          <span class="vd-nome-celula">
+            <a class="mc-item-nome mc-item-abrir {{#if tier}}vd-tier--{{tier}}{{/if}}" data-tooltip="{{#if oculto}}Não identificado: {{nomeReal}}{{else}}Abrir o item{{/if}}">{{#if oculto}}<i class="fa-solid fa-eye-slash vd-oculto-marca"></i> {{/if}}{{nome}}</a>
+            {{{selos}}}
+          </span>
+          <input type="number" class="t20g-campo vd-preco {{#if temProprio}}vd-preco--proprio{{/if}}" min="0" step="0.1" value="{{precoProprio}}" placeholder="{{#if precoTabela}}{{precoTabela}}{{else}}sem preço{{/if}}" aria-label="Preço de {{nome}} neste vendedor" data-tooltip="{{#if precoTabela}}Tabela: T$ {{precoTabela}}{{#if precoDoCatalogo}} (do catálogo da loja){{/if}}. {{/if}}Escreva um preço só deste vendedor; vazio usa o da tabela. O item entregue ao jogador mantém o preço de tabela.">
+          <span class="mc-item-preco vd-final">{{#if final}}{{final}}{{else}}<i class="fa-solid fa-triangle-exclamation"></i>{{/if}}</span>
+          {{#if ilimitado}}
+          <span class="mc-item-qtd mc-item-qtd--inf" data-tooltip="Nunca acaba">∞</span>
+          <span class="vd-repoe vd-repoe--inf">—</span>
+          {{else}}
+          <input type="number" class="t20g-campo mc-item-qtd" min="0" step="1" value="{{qtd}}" aria-label="Quantidade de {{nome}}" data-tooltip="{{#if zerado}}Esgotado{{else}}Quantas há agora{{/if}}">
+          <input type="text" class="t20g-campo vd-repoe {{#if repoeInvalida}}vd-invalido{{/if}}" value="{{reposicao}}" placeholder="não repõe" aria-label="Reposição de {{nome}}" data-tooltip="Quantidade ao repor: um número (3) ou uma rolagem (1d6). Mudar aqui já aplica.">
+          {{/if}}
+          {{#if aprimoravel}}<button type="button" class="mc-icone vd-aprimorar" data-tooltip="Melhorias, encantos e material (sem custo; o preço do item se ajusta)" aria-label="Aprimorar"><span class="vd-martelo-mais" aria-hidden="true"><i class="fa-solid fa-hammer"></i><i class="fa-solid fa-plus"></i></span></button>{{else}}<span></span>{{/if}}
+          {{#if ../comIdentificacao}}<button type="button" class="mc-icone vd-olho {{#if oculto}}ativo{{/if}}" data-tooltip="{{#if oculto}}Revelar: volta a ser {{nomeReal}}{{#if identificadoPor}}. Já identificado por: {{identificadoPor}}{{/if}}{{else}}Vender não identificado{{/if}}"><i class="fa-solid {{#if oculto}}fa-eye-slash{{else}}fa-eye{{/if}}"></i></button>{{/if}}
+          <button type="button" class="mc-icone mc-item-inf {{#if ilimitado}}ativo{{/if}}" data-tooltip="{{#if ilimitado}}Voltar a contar as peças{{else}}Nunca acaba{{/if}}"><i class="fa-solid fa-infinity"></i></button>
+          <button type="button" class="mc-icone mc-item-apagar" data-tooltip="Tirar da prateleira"><i class="fa-solid fa-trash"></i></button>
+        </li>
+        {{/each}}
+      </ol>
+      <p class="t20g-apoio vd-dica"><i class="fa-solid fa-hand-pointer"></i> Arraste mais itens (de compêndios, da aba Itens ou de uma ficha) para cá.</p>
+      {{else}}
+      <div class="mc-vazio vd-soltar">
+        <i class="fa-solid fa-box-open"></i>
+        <p>Prateleira vazia.</p>
+        <p class="t20g-apoio">Arraste itens de compêndios, da aba Itens ou de uma ficha para cá. Cada um entra com a quantidade que veio, e você ajusta depois.</p>
+      </div>
+      {{/if}}
+    </section>
+  </div>
+</form>

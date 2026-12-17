@@ -3,8 +3,8 @@
   <header class="mc-topo">
     <img class="mc-retrato" src="{{ator.img}}" alt="" data-edit="img" title="Trocar retrato">
     <div class="mc-topo-texto">
-      <input class="mc-nome" type="text" name="name" value="{{ator.name}}" placeholder="Nome do mercador">
-      <span class="t20g-apoio">O inventário é o estoque; o dinheiro é o caixa.</span>
+      <input class="mc-nome" type="text" name="name" value="{{ator.name}}" placeholder="Nome do mercado">
+      <span class="t20g-apoio">Os jogadores abrem esta loja pelo botão Loja da ficha deles.</span>
     </div>
     <button type="button" class="t20g-btn t20g-btn--fantasma mc-ver-loja" data-tooltip="Abre a loja deste mercador como os jogadores a veem."><i class="fa-solid fa-store"></i> Ver loja</button>
     <label class="mc-chave" data-tooltip="Fechada, os jogadores não compram nem vendem com este mercador.">
@@ -12,6 +12,19 @@
       <span>Loja aberta</span>
     </label>
   </header>
+
+  <fieldset class="mc-tipo">
+    <legend><i class="fa-solid fa-shapes"></i> Tipo de comércio <span class="t20g-cf-dica">— muda esta ficha e o que os jogadores veem</span></legend>
+    <div class="mc-estilos" role="radiogroup" aria-label="Tipo de comércio">
+      {{#each estilos}}
+      <button type="button" class="mc-estilo {{#if ativo}}ativo{{/if}}" data-estilo="{{chave}}" role="radio" aria-checked="{{#if ativo}}true{{else}}false{{/if}}">
+        <i class="fa-regular {{#if ativo}}fa-circle-dot{{else}}fa-circle{{/if}} mc-estilo-marca"></i>
+        <i class="fa-solid {{icone}} mc-estilo-icone"></i>
+        <span><b>{{rotulo}}</b><small>{{resumo}}</small></span>
+      </button>
+      {{/each}}
+    </div>
+  </fieldset>
 
   <nav class="mc-abas" role="tablist">
     <a class="item" data-tab="estoque"><i class="fa-solid fa-boxes-stacked"></i> Estoque</a>
@@ -114,12 +127,19 @@
 
       <section class="t20g-cf-grupo">
         <h3 class="t20g-rotulo"><i class="fa-solid fa-coins"></i> Negócio</h3>
-        <div class="mc-caixa">
-          <span>Caixa</span>
-          <div class="mc-moedas">{{{caixa}}}</div>
-          <span class="t20g-apoio">= T$ {{caixaTP}}</span>
-          <label class="mc-linha mc-direita"><input type="checkbox" data-campo="caixaIlimitado" {{checked cfg.caixaIlimitado}}><span>Caixa ilimitado</span></label>
+        <div class="vd-cartao-topo">
+          <span class="mc-caixa-rotulo">Caixa</span>
+          <span class="vd-total">{{#if cfg.caixaIlimitado}}ilimitado{{else}}= T$ {{caixaTP}}{{/if}}</span>
         </div>
+        <div class="vd-moedas {{#if cfg.caixaIlimitado}}vd-apagado{{/if}}">
+          {{#each moedas}}
+          <label class="vd-moeda vd-moeda--{{chave}}" data-tooltip="{{nome}}">
+            <img src="modules/t20-hayd-loja/assets/moedas/moeda-{{chave}}.webp" alt="{{sigla}}">
+            <input type="number" name="system.dinheiro.{{chave}}" min="0" step="1" value="{{valor}}" aria-label="{{nome}}">
+          </label>
+          {{/each}}
+        </div>
+        <label class="mc-linha"><input type="checkbox" data-campo="caixaIlimitado" {{checked cfg.caixaIlimitado}}><span>Caixa ilimitado</span></label>
         <div class="mc-grade">
           <label class="mc-linha" data-tooltip="Quanto o personagem paga, em % do preço de tabela.">
             <span>Vende a</span><input type="number" class="t20g-campo mc-num" data-campo="precoCompra" min="0" max="500" value="{{cfg.precoCompra}}"><span class="t20g-apoio">% do preço</span>

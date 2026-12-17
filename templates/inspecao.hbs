@@ -1,0 +1,43 @@
+{{!-- templates/inspecao.hbs — Detalhe de um item da janela de troca (janela própria) --}}
+<div class="tr-inspetor tr-inspetor--janela tr-inspetor--{{inspecao.tier}}" aria-label="Detalhes de {{inspecao.nome}}">
+  <header class="tr-insp-topo">
+    <img src="{{inspecao.img}}" alt="">
+    <div class="tr-insp-titulo">
+      <b class="tr-tier--{{inspecao.tier}}">{{inspecao.nome}}</b>
+      <span class="tr-insp-patamar">{{inspecao.tierRotulo}}</span>
+    </div>
+  </header>
+  <div class="tr-insp-corpo">
+    {{#if inspecao.estatisticas.length}}
+    <dl class="tr-insp-numeros">{{#each inspecao.estatisticas}}<div><dt>{{this.[0]}}</dt><dd>{{this.[1]}}{{#if this.[2]}} <small>{{this.[2]}}</small>{{/if}}</dd></div>{{/each}}</dl>
+    {{/if}}
+    {{#if inspecao.etiquetas.length}}
+    <ul class="tr-insp-etiquetas" aria-label="Propriedades">{{#each inspecao.etiquetas}}<li class="{{#if destaque}}destaque{{/if}}">{{rotulo}}</li>{{/each}}</ul>
+    {{/if}}
+    {{#if inspecao.oculto}}
+    <p class="tr-insp-aviso"><i class="fa-solid fa-eye-slash"></i> Item não identificado.</p>
+    {{/if}}
+    {{#if inspecao.nomeDosJogadores}}
+    <p class="tr-insp-aviso"><i class="fa-solid fa-eye-slash"></i> Não identificado para os jogadores: eles veem "{{inspecao.nomeDosJogadores}}".</p>
+    {{/if}}
+    {{#if inspecao.revelado}}
+    <p class="tr-insp-aviso tr-insp-aviso--revelado"><i class="fa-solid fa-eye"></i> Identificado só para você.</p>
+    {{/if}}
+    {{#if inspecao.entradas.length}}
+    <ul class="tr-insp-entradas">
+      {{#each inspecao.entradas}}
+      <li class="tr-insp-entrada tr-insp-entrada--{{tipo}}">
+        <i class="fa-solid {{icone}}"></i>
+        <div><b>{{nome}}</b> <small>{{rotuloTipo}}</small>{{#if beneficio}}<p>{{beneficio}}</p>{{/if}}</div>
+      </li>
+      {{/each}}
+    </ul>
+    {{/if}}
+    {{#if inspecao.descricao}}<div class="tr-insp-descricao">{{{inspecao.descricao}}}</div>{{/if}}
+  </div>
+  <footer class="tr-insp-rodape">
+    <dl class="tr-insp-precos">{{#each inspecao.precos}}<div class="{{classe}}"><dt>{{rotulo}}</dt><dd>{{valor}}</dd></div>{{/each}}</dl>
+    {{#if inspecao.podeIdentificar}}<button type="button" class="t20g-btn tr-insp-identificar" data-insp-identificar data-id="{{inspecao.id}}"><i class="fa-solid fa-magnifying-glass"></i> Tentar identificar</button>{{/if}}
+    {{#if inspecao.acao}}<button type="button" class="t20g-btn t20g-btn--primario" data-insp-acao="{{inspecao.acao}}" data-id="{{inspecao.id}}"><i class="fa-solid {{inspecao.acaoIcone}}"></i> {{inspecao.acaoRotulo}}</button>{{/if}}
+  </footer>
+</div>

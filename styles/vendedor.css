@@ -1,0 +1,1271 @@
+/* ════════════════════════════════════════════════════════════════
+   t20-hayd-loja — VENDEDOR
+   Ficha do Mercador no estilo Vendedor (por cima de mercador.css), o
+   seletor de estilo das duas fichas e a
+   janela de troca em quatro colunas. Tudo pelos tokens da família
+   (hayd-ui-base.css), então segue o tema claro/escuro das outras janelas.
+   ════════════════════════════════════════════════════════════════ */
+
+/* ── Tipo de comércio: Mercado ou Vendedor ───────────────── */
+.hayd-ui.t20-loja-mercador .mc-tipo {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: var(--t20g-e2) var(--t20g-e4) var(--t20g-e4);
+  border: 1px solid var(--t20g-line-forte);
+  border-radius: var(--t20g-r3);
+}
+.hayd-ui.t20-loja-mercador .mc-tipo legend {
+  padding: 0 var(--t20g-e2);
+  color: var(--t20g-ink);
+  font-weight: 700;
+}
+.hayd-ui.t20-loja-mercador .mc-tipo legend > i { color: var(--t20g-accent); margin-right: 2px; }
+.hayd-ui.t20-loja-mercador .mc-estilos {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--t20g-e2);
+  flex: 0 0 auto;
+}
+.hayd-ui.t20-loja-mercador .mc-estilo {
+  display: flex;
+  align-items: center;
+  gap: var(--t20g-e3);
+  height: auto;
+  margin: 0;
+  padding: var(--t20g-e3) var(--t20g-e4);
+  border: 1px solid var(--t20g-line);
+  border-radius: var(--t20g-r2);
+  background: var(--t20g-s1);
+  color: var(--t20g-ink-2);
+  line-height: 1.25;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--t20g-transicao), background var(--t20g-transicao), color var(--t20g-transicao);
+}
+.hayd-ui.t20-loja-mercador .mc-estilo-marca { font-size: 1.05em; color: var(--t20g-ink-3); }
+.hayd-ui.t20-loja-mercador .mc-estilo-icone { font-size: 1.35em; width: 1.4em; text-align: center; }
+.hayd-ui.t20-loja-mercador .mc-estilo > span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.hayd-ui.t20-loja-mercador .mc-estilo small { font-size: 0.78em; color: var(--t20g-ink-3); }
+.hayd-ui.t20-loja-mercador .mc-estilo:hover { border-color: var(--t20g-line-forte); color: var(--t20g-ink); }
+.hayd-ui.t20-loja-mercador .mc-estilo.ativo {
+  border-color: var(--t20g-accent);
+  background: color-mix(in oklab, var(--t20g-accent) 16%, var(--t20g-s1));
+  color: var(--t20g-ink);
+}
+.hayd-ui.t20-loja-mercador .mc-estilo.ativo > i { color: var(--t20g-accent); }
+.hayd-ui.t20-loja-mercador .mc-estilo:not(.ativo) { cursor: pointer; }
+.hayd-ui.t20-loja-mercador .mc-estilo.ativo { cursor: default; }
+
+/* ── Ficha no estilo Vendedor ────────────────────────────── */
+.hayd-ui.t20-loja-mercador .vd-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--t20g-e4);
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-right: var(--t20g-e2);
+  transition: opacity var(--t20g-transicao);
+}
+.hayd-ui.t20-loja-mercador .vd-corpo.mc-fechada { opacity: 0.55; }
+
+.hayd-ui.t20-loja-mercador .vd-negocio {
+  display: grid;
+  /* minmax(0, 1fr): o conteúdo (como o rótulo do ajuste) nunca alarga a coluna. */
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--t20g-e4);
+}
+.hayd-ui.t20-loja-mercador .vd-cartao--dinheiro { grid-column: 1 / -1; }
+.hayd-ui.t20-loja-mercador .vd-cartao {
+  display: flex;
+  flex-direction: column;
+  gap: var(--t20g-e3);
+  min-width: 0;
+  padding: var(--t20g-e4);
+  border: 1px solid var(--t20g-line);
+  border-radius: var(--t20g-r3);
+  background: var(--t20g-s1);
+}
+.hayd-ui.t20-loja-mercador .vd-cartao h3.t20g-rotulo { margin: 0; }
+.hayd-ui.t20-loja-mercador .vd-cartao-topo { display: flex; align-items: baseline; gap: var(--t20g-e3); }
+.hayd-ui.t20-loja-mercador .vd-total { margin-left: auto; color: var(--t20g-ink-2); font-variant-numeric: tabular-nums; }
+.hayd-ui.t20-loja-mercador .vd-apagado { opacity: 0.45; }
+.hayd-ui.t20-loja-mercador .vd-direita { margin-left: auto; }
+.hayd-ui.t20-loja-mercador .vd-linhas { display: flex; flex-wrap: wrap; align-items: center; gap: var(--t20g-e2) var(--t20g-e5); }
+.hayd-ui.t20-loja-mercador input.vd-curto { width: 96px; flex: 0 0 96px; text-align: center; }
+.hayd-ui.t20-loja-mercador input.vd-invalido { border-color: var(--t20g-perigo); }
+
+/* Moedas: o ícone da moeda encostado no campo, como na ficha do personagem */
+.hayd-ui.t20-loja-mercador .vd-moedas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: var(--t20g-e3);
+}
+.hayd-ui.t20-loja-mercador .vd-moeda {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin: 0;
+  border: 1px solid var(--t20g-line-forte);
+  border-radius: var(--t20g-r-pill);
+  background: var(--t20g-s2);
+  overflow: hidden;
+  cursor: text;
+}
+.hayd-ui.t20-loja-mercador .vd-moeda:focus-within { border-color: var(--t20g-accent-linha); box-shadow: var(--t20g-foco); }
+.hayd-ui.t20-loja-mercador .vd-moeda img {
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  margin: 2px 0 2px 4px;
+  border: 0;
+  filter: drop-shadow(0 1px 2px rgb(0 0 0 / 60%));
+}
+.hayd-ui.t20-loja-mercador .vd-moeda input {
+  flex: 1;
+  min-width: 0;
+  height: 32px;
+  padding: 0 var(--t20g-e4) 0 var(--t20g-e2);
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 1.05em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.hayd-ui.t20-loja-mercador .vd-moeda input:focus { box-shadow: none; }
+/* Rótulos das opções em texto normal (o padrão da família os deixava em versalete miúdo). */
+.hayd-ui.t20-loja-mercador .mc-form .mc-linha,
+.hayd-ui.t20-loja-mercador .mc-form .mc-linha > span:not(.t20g-apoio) {
+  color: var(--t20g-ink);
+  font-size: 0.92rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Preços: passo de 5%, campo e rótulo de largura fixa */
+.hayd-ui.t20-loja-mercador .vd-ajuste { display: grid; grid-template-columns: 32px minmax(0, 1fr) 32px; gap: var(--t20g-e2); align-items: center; }
+.hayd-ui.t20-loja-mercador .vd-ajuste .t20g-btn { width: 32px; height: 32px; padding: 0; justify-content: center; }
+.hayd-ui.t20-loja-mercador .vd-ajuste-campo {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  border: 1px solid var(--t20g-line-forte);
+  border-radius: var(--t20g-r2);
+  background: var(--t20g-s2);
+}
+.hayd-ui.t20-loja-mercador .vd-ajuste-campo:focus-within { border-color: var(--t20g-accent-linha); box-shadow: var(--t20g-foco); }
+.hayd-ui.t20-loja-mercador .vd-ajuste-campo input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: 1.1em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.hayd-ui.t20-loja-mercador .vd-ajuste-campo input:focus { box-shadow: none; }
+.hayd-ui.t20-loja-mercador .vd-ajuste-campo span { padding-right: var(--t20g-e3); color: var(--t20g-ink-3); }
+.hayd-ui.t20-loja-mercador .vd-ajuste-rotulo,
+.hayd-ui.t20-loja-troca .tr-selo {
+  border: 1px solid var(--t20g-line-forte);
+  border-radius: var(--t20g-r-pill);
+  color: var(--t20g-ink-2);
+  font-size: 0.78em;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.hayd-ui.t20-loja-troca .tr-selo { padding: 1px 10px; }
+.hayd-ui.t20-loja-mercador .vd-ajuste-rotulo {
+  padding: 3px 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-align: center;
+}
+.hayd-ui.t20-loja-mercador .vd-ajuste-rotulo--desconto,
+.hayd-ui.t20-loja-troca .tr-selo--desconto { border-color: var(--t20g-sucesso); color: var(--t20g-sucesso); }
+.hayd-ui.t20-loja-mercador .vd-ajuste-rotulo--acrescimo,
+.hayd-ui.t20-loja-troca .tr-selo--acrescimo { border-color: var(--t20g-perigo); color: var(--t20g-perigo); }
+
+/* Barganha: ND e Vontade lado a lado, botão embaixo */
+.hayd-ui.t20-loja-mercador .vd-barganha { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--t20g-e3); }
+.hayd-ui.t20-loja-mercador .vd-campo-rotulado { display: flex; flex-direction: column; gap: 2px; margin: 0; min-width: 0; }
+.hayd-ui.t20-loja-mercador .vd-campo-rotulado > span { color: var(--t20g-ink-3); font-size: 0.78em; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.hayd-ui.t20-loja-mercador .vd-campo-rotulado :is(select, input) { width: 100%; text-align: center; }
+.hayd-ui.t20-loja-mercador .vd-barganhar { margin-top: auto; justify-content: center; }
+
+.hayd-ui.t20-loja-mercador .vd-prateleira-topo { display: flex; align-items: center; gap: var(--t20g-e3); }
+.hayd-ui.t20-loja-mercador .vd-prateleira-topo h3.t20g-rotulo { flex: 1; margin: 0; }
+
+/* Prateleira: mais uma coluna (Repõe) que a do Mercador */
+.hayd-ui.t20-loja-mercador .vd-form .mc-item { grid-template-columns: 28px minmax(0, 1fr) 74px 64px 56px 72px 24px 24px 24px; gap: var(--t20g-e2); }
+.hayd-ui.t20-loja-mercador .vd-form .mc-item.vd-com-olho { grid-template-columns: 28px minmax(0, 1fr) 74px 64px 56px 72px 24px 24px 24px 24px; }
+.hayd-ui.t20-loja-mercador .vd-aprimorar:hover { color: var(--t20g-accent); }
+/* Martelo com um "+" no canto: aprimorar (pôr melhoria, encanto ou material) */
+.hayd-ui.t20-loja-mercador .vd-martelo-mais { position: relative; display: inline-block; line-height: 1; }
+.hayd-ui.t20-loja-mercador .vd-martelo-mais .fa-plus {
+  position: absolute;
+  right: -5px;
+  bottom: -4px;
+  color: var(--t20g-accent);
+  font-size: 0.62em;
+  text-shadow: 0 0 2px var(--t20g-s0), 0 0 2px var(--t20g-s0);
+}
+.hayd-ui.t20-loja-mercador .vd-oculto-marca { color: var(--t20g-ink-3); font-size: 0.85em; }
+.hayd-ui.t20-loja-mercador .vd-prateleira-topo .t20g-btn { flex: 0 0 auto; }
+.hayd-ui.t20-loja-mercador input.vd-preco { width: 100%; text-align: right; }
+.hayd-ui.t20-loja-mercador input.vd-preco::placeholder { color: var(--t20g-ink-3); opacity: 1; }
+.hayd-ui.t20-loja-mercador input.vd-preco--proprio { border-color: var(--t20g-accent-linha); color: var(--t20g-accent); font-weight: 700; }
+.hayd-ui.t20-loja-mercador .vd-final { text-align: right; color: var(--t20g-ink); font-variant-numeric: tabular-nums; }
+.hayd-ui.t20-loja-mercador .vd-cabecalho {
+  padding-top: 0;
+  padding-bottom: 2px;
+  border-bottom-color: var(--t20g-line-forte);
+  color: var(--t20g-ink-3);
+  font-size: 0.72em;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.hayd-ui.t20-loja-mercador .vd-cabecalho:hover { background: none; }
+.hayd-ui.t20-loja-mercador .vd-cabecalho span:nth-child(3),
+.hayd-ui.t20-loja-mercador .vd-cabecalho span:nth-child(4) { text-align: right; }
+.hayd-ui.t20-loja-mercador .vd-cabecalho span:nth-child(5),
+.hayd-ui.t20-loja-mercador .vd-cabecalho span:nth-child(6) { text-align: center; }
+.hayd-ui.t20-loja-mercador input.vd-repoe { width: 100%; text-align: center; }
+.hayd-ui.t20-loja-mercador .vd-form input.mc-item-qtd { width: 100%; }
+.hayd-ui.t20-loja-mercador .vd-repoe--inf { text-align: center; color: var(--t20g-ink-3); }
+.hayd-ui.t20-loja-mercador .vd-dica { margin: var(--t20g-e2) 0 0; font-size: 0.85em; }
+.hayd-ui.t20-loja-mercador .vd-soltar {
+  border: 1px dashed var(--t20g-line-forte);
+  border-radius: var(--t20g-r3);
+}
+
+/* ── Janela de troca ─────────────────────────────────────── */
+.hayd-ui.t20-loja-troca .window-content { padding: var(--t20g-e4); }
+.hayd-ui.t20-loja-troca .tr-app {
+  display: flex;
+  flex-direction: column;
+  gap: var(--t20g-e4);
+  height: 100%;
+  container-type: inline-size;
+}
+.hayd-ui.t20-loja-troca .tr-colunas {
+  display: grid;
+  /* Os lados (com nome e selos) ganham mais espaço que as cestas. */
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.6fr);
+  gap: var(--t20g-e4);
+  flex: 1;
+  min-height: 0;
+  transition: opacity var(--t20g-transicao);
+}
+.hayd-ui.t20-loja-troca .tr-col {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  border: 1px solid var(--t20g-line);
+  border-radius: var(--t20g-r3);
+  background: var(--t20g-s1);
+  overflow: hidden;
+}
+.hayd-ui.t20-loja-troca .tr-cab {
+  display: flex;
+  align-items: center;
+  gap: var(--t20g-e3);
+  min-height: 52px;
+  padding: var(--t20g-e3) var(--t20g-e4);
+  border-bottom: 1px solid var(--t20g-line);
+  flex: 0 0 auto;
+}
+.hayd-ui.t20-loja-troca .tr-retrato {
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
+  border: 1px solid var(--t20g-line-forte);
+  border-radius: var(--t20g-r2);
+  object-fit: cover;
+  object-position: top;
+}
+.hayd-ui.t20-loja-troca .tr-nome-ator {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 1.05em;
+}
+.hayd-ui.t20-loja-troca .tr-moedas { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 4px; }
+/* Moeda com a pilha de moedas (cor da moeda) no lugar da sigla */
+.hayd-ui.t20-loja-troca .tr-moeda { align-items: center; gap: 4px; }
+.hayd-ui.t20-loja-troca .tr-moeda i { font-size: 0.9em; opacity: 1; }
+/* Total aproximado em prata: ao lado das moedas, sem destaque */
+.hayd-ui.t20-loja-troca .tr-moedas-total { color: var(--t20g-ink-3); font-size: 0.8em; font-style: italic; white-space: nowrap; }
+.hayd-ui.t20-loja-troca .tr-cab--cesta { gap: var(--t20g-e2); }
+.hayd-ui.t20-loja-troca .tr-cab--cesta i { color: var(--t20g-accent); }
+
+.hayd-ui.t20-loja-troca .tr-busca {
+  display: flex;
+  align-items: center;
+  gap: var(--t20g-e2);
+  margin: 0;
+  padding: 0 var(--t20g-e4);
+  border-bottom: 1px solid var(--t20g-line);
+  color: var(--t20g-ink-3);
+  flex: 0 0 auto;
+}
+.hayd-ui.t20-loja-troca .tr-busca input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+/* Filtros embaixo da busca: categorias (ícone e contagem; o nome no
+   tooltip), especiais, "dá para pagar" e a ordem. Mesmo formato das opções
+   da barganha. */
+.hayd-ui.t20-loja-troca .tr-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px var(--t20g-e2);
+  padding: var(--t20g-e2) var(--t20g-e4);
+  border-bottom: 1px solid var(--t20g-line);
+  flex: 0 0 auto;
+}
+.hayd-ui.t20-loja-troca .tr-filtros-grupos { display: flex; flex-wrap: wrap; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.hayd-ui.t20-loja-troca .tr-filtros-grupos + * { margin-left: auto; }
+.hayd-ui.t20-loja-troca .tr-vistas { display: inline-flex; gap: 1px; padding: 1px; border: 1px solid var(--t20g-line); border-radius: var(--t20g-r1); }
+.hayd-ui.t20-loja-troca .tr-filtro {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  width: auto;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  margin: 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--t20g-r1);
+  background: none;
+  color: var(--t20g-ink-3);
+  font-size: 0.8em;
+  line-height: 22px;
+  cursor: pointer;
+}
+.hayd-ui.t20-loja-troca .tr-filtro:hover { color: var(--t20g-ink); background: var(--t20g-s3); }
+/* Ligado: só o fundo da superfície e o texto claro, sem cor de destaque. */
+.hayd-ui.t20-loja-troca .tr-filtro.ativo { color: var(--t20g-ink); background: var(--t20g-s3); box-shadow: inset 0 -2px 0 var(--t20g-accent); }
+/* Subfiltros da categoria escolhida (empunhadura, proficiência, tipo de
+   armadura…): uma linha própria embaixo, famílias separadas por um traço.
+   Cada família leva o traço à esquerda; a margem negativa da linha joga o
+   traço da primeira família de cada linha para fora, onde o overflow corta. */
+.hayd-ui.t20-loja-troca .tr-subfiltros { flex: 1 0 100%; overflow: hidden; }
+.hayd-ui.t20-loja-troca .tr-subfiltros-linhas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 0;
+  margin-left: calc(-2 * var(--t20g-e2) - 1px);
+}
+.hayd-ui.t20-loja-troca .tr-subfiltros-familia {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  margin-left: var(--t20g-e2);
+  padding-left: var(--t20g-e2);
+  border-left: 1px solid var(--t20g-line);
+}
+.hayd-ui.t20-loja-troca .tr-sub {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  width: auto;
+  height: 20px;
+  margin: 0;
+  padding: 0 6px;
+  border: 0;
+  border-radius: var(--t20g-r1);
+  background: none;
+  color: var(--t20g-ink-3);
+  font-size: 0.78em;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.hayd-ui.t20-loja-troca .tr-sub:hover { color: var(--t20g-ink); background: var(--t20g-s3); }
+.hayd-ui.t20-loja-troca .tr-sub.ativo { color: var(--t20g-ink); background: var(--t20g-s3); box-shadow: inset 0 -2px 0 var(--t20g-accent); }
+.hayd-ui.t20-loja-troca .tr-sub-n { color: var(--t20g-ink-3); font-variant-numeric: tabular-nums; opacity: 0.75; }
+/* Divisão de categoria no meio da lista */
+.hayd-ui.t20-loja-troca .tr-grupo {
+  position: sticky;
+  top: 0; /* a lista não tem recuo em cima: gruda na borda, sem conta que arredonde com o zoom */
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--t20g-e2);
+  padding: 3px var(--t20g-e4);
+  border-bottom: 1px solid var(--t20g-line);
+  background: var(--t20g-s2);
+  color: var(--t20g-ink-3);
+  font-size: 0.74em;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.hayd-ui.t20-loja-troca .tr-grupo .tr-grupo-n { margin-left: auto; font-variant-numeric: tabular-nums; }
+.hayd-ui.t20-loja-troca .tr-grupo[hidden] { display: none; }
+
+/* As colunas são da lista, e cada linha as herda (subgrid): quantidade e
+   preço ficam alinhados de cima a baixo, qualquer que seja o tamanho do
+   número em cada linha. Cabeçalhos e avisos ocupam a largura toda. */
+.hayd-ui.t20-loja-troca .tr-lista {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  --tr-lista-topo: var(--t20g-e1);
+  padding: 0 0 var(--t20g-e1);
+  overflow-y: auto;
+  list-style: none;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  column-gap: var(--t20g-e3);
+  align-content: start;
+}
+.hayd-ui.t20-loja-troca .tr-lista > * { grid-column: 1 / -1; }
+/* O respiro de cima é um espaçador que rola junto (não padding): assim o
+   cabeçalho de categoria gruda em top: 0, sem fresta. */
+.hayd-ui.t20-loja-troca .tr-lista::before { content: ""; grid-column: 1 / -1; height: var(--tr-lista-topo); }
+.hayd-ui.t20-loja-troca .tr-item {
+  display: grid;
+  grid-template-columns: subgrid;
+  column-gap: var(--t20g-e3);
+  align-items: center;
+  padding: 4px var(--t20g-e4);
+  cursor: pointer;
+  transition: background var(--t20g-transicao);
+}
+.hayd-ui.t20-loja-troca .tr-item[hidden] { display: none; }
+.hayd-ui.t20-loja-troca .tr-item:hover { background: var(--t20g-s3); }
+.hayd-ui.t20-loja-troca .tr-item--cesta:hover { background: color-mix(in oklab, var(--t20g-perigo) 14%, var(--t20g-s1)); }
+/* Só a imagem do item (não as moedas do preço, nem os selos). */
+.hayd-ui.t20-loja-troca .tr-item > .tr-img img {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--t20g-r1);
+  object-fit: cover;
+}
+.hayd-ui.t20-loja-troca .tr-item-nome {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--t20g-ink);
+}
+.hayd-ui.t20-loja-troca .tr-equipado { margin-left: 2px; font-size: 0.8em; color: var(--t20g-ink-3); }
+.hayd-ui.t20-loja-troca .tr-item-qtd,
+.hayd-ui.t20-loja-troca .tr-item-preco {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.hayd-ui.t20-loja-troca .tr-item-qtd { min-width: 2.6em; color: var(--t20g-ink-3); font-size: 0.88em; }
+.hayd-ui.t20-loja-troca .tr-item-preco { min-width: 4.5em; color: var(--t20g-ink-2); }
+.hayd-ui.t20-loja-troca .tr-item.tr-esgotado { opacity: 0.4; cursor: default; }
+/* Não dá para pagar (contando o que já está nas cestas): preço num vermelho apagado. */
+.hayd-ui.t20-loja-troca .tr-item.tr-caro .tr-item-preco { color: color-mix(in oklab, var(--t20g-perigo) 45%, var(--t20g-ink-3)); }
+.hayd-ui.t20-loja-troca .tr-item.tr-esgotado:hover { background: none; }
+.hayd-ui.t20-loja-troca :is(.tr-dica, .tr-vazio) {
+  padding: var(--t20g-e6) var(--t20g-e4);
+  color: var(--t20g-ink-3);
+  font-style: italic;
+  text-align: center;
+}
+/* Como usar, escrito na cesta (em vez de tooltip em cada item) */
+.hayd-ui.t20-loja-troca .tr-dica small { display: block; margin-top: var(--t20g-e2); font-size: 0.85em; opacity: 0.8; }
+/* O total não quebra linha; a ajuda é que encolhe. */
+.hayd-ui.t20-loja-troca .tr-total > b { flex: 0 0 auto; }
+.hayd-ui.t20-loja-troca .tr-total .t20l-precos-moedas { flex-wrap: nowrap; }
+.hayd-ui.t20-loja-troca .tr-total .tr-ajuda {
+  margin-right: auto;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--t20g-ink-3);
+  font-size: 0.78em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hayd-ui.t20-loja-troca .tr-total {
+  display: flex;
+  justify-content: flex-end;
+  align-items: baseline;
+  gap: var(--t20g-e3);
+  padding: var(--t20g-e3) var(--t20g-e4);
+  border-top: 1px solid var(--t20g-line);
+  color: var(--t20g-ink-2);
+  flex: 0 0 auto;
+}
+.hayd-ui.t20-loja-troca .tr-total b { color: var(--t20g-ink); font-variant-numeric: tabular-nums; }
+
+/* Rodapé em três zonas: condições e exibição à esquerda, a barganha no
+   centro (de verdade, pelas duas colunas iguais) e o negócio à direita. */
+.hayd-ui.t20-loja-troca .tr-rodape {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--t20g-e3) var(--t20g-e5);
+  flex: 0 0 auto;
+}
+.hayd-ui.t20-loja-troca :is(.tr-rodape-esq, .tr-rodape-dir) { display: flex; align-items: center; gap: var(--t20g-e4); min-width: 0; }
+.hayd-ui.t20-loja-troca .tr-rodape-dir { justify-content: flex-end; }
+.hayd-ui.t20-loja-troca .tr-rodape-dir > .t20g-btn { flex: none; }
+/* Exibição (moedas, lista, grade): um grupo só, separado das condições. */
+.hayd-ui.t20-loja-troca .tr-exibicao {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--t20g-e2);
+  padding-left: var(--t20g-e4);
+  border-left: 1px solid var(--t20g-line);
+}
+.hayd-ui.t20-loja-troca .tr-saldo { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; color: var(--t20g-ink-2); }
+.hayd-ui.t20-loja-troca .tr-saldo b { color: var(--t20g-ink); font-size: 1.25em; font-variant-numeric: tabular-nums; }
+.hayd-ui.t20-loja-troca .tr-saldo--recebe b { color: var(--t20g-sucesso); }
+.hayd-ui.t20-loja-troca .tr-motivo { color: var(--t20g-perigo); }
+
+.hayd-ui.t20-loja-troca .tr-fechado .tr-colunas { opacity: 0.5; pointer-events: none; }
+.hayd-ui.t20-loja-troca .tr-ocupado .tr-colunas { opacity: 0.8; pointer-events: none; }
+
+/* Cada coluna mede a própria largura: estreita demais, a quantidade sai
+   da linha (nome, selos e preço ficam). */
+.hayd-ui.t20-loja-troca .tr-col { container-type: inline-size; }
+@container (max-width: 250px) {
+  .hayd-ui.t20-loja-troca .tr-lista { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .hayd-ui.t20-loja-troca .tr-col.tr-lado .tr-lista { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+  .hayd-ui.t20-loja-troca .tr-item-qtd { display: none; }
+  .hayd-ui.t20-loja-troca .tr-cab .tr-moedas { display: none; }
+}
+/* Coluna apertada: o botão do grupo fica só com o ícone, e o nome respira. */
+@container (max-width: 400px) {
+  .hayd-ui.t20-loja-troca .tr-fonte-grupo span { display: none; }
+  .hayd-ui.t20-loja-troca .tr-cab .tr-moedas-total { display: none; }
+}
+
+/* Janela estreita: os dois lados em cima, as cestas embaixo. */
+@container (max-width: 1000px) {
+  .hayd-ui.t20-loja-troca .tr-colunas { grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; }
+  .hayd-ui.t20-loja-troca .tr-cesta { order: 2; }
+}
+/* Sem largura para as três zonas: quebram em linhas, o negócio por último. */
+@container (max-width: 1180px) {
+  .hayd-ui.t20-loja-troca .tr-rodape { display: flex; flex-wrap: wrap; justify-content: space-between; }
+  .hayd-ui.t20-loja-troca .tr-rodape-dir { flex: 1 0 100%; }
+}
+/* Celular: uma coluna, a janela rola. */
+@container (max-width: 520px) {
+  .hayd-ui.t20-loja-troca .tr-colunas { grid-template-columns: 1fr; grid-template-rows: none; overflow-y: auto; }
+  /* Altura fixa (não só máxima): a lista ocupa a sobra da coluna e, sem
+     altura, encolhia até sumir embaixo do cabeçalho e dos filtros. */
+  .hayd-ui.t20-loja-troca .tr-col { flex: none; height: 360px; max-height: none; }
+  .hayd-ui.t20-loja-troca .tr-col.tr-cesta { height: 220px; }
+  .hayd-ui.t20-loja-troca .tr-rodape { display: flex; flex-wrap: wrap; }
+}
+
+/* ── Abastecer prateleira (diálogo) ──────────────────────── */
+.t20-loja-abastecer { display: flex; flex-direction: column; gap: var(--t20g-e4); }
+.t20-loja-abastecer .ab-fontes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--t20g-e2); }
+.t20-loja-abastecer .ab-fonte {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--t20g-e2);
+  margin: 0;
+  padding: var(--t20g-e3);
+  border: 1px solid var(--t20g-line);
+  border-radius: var(--t20g-r2);
+  background: var(--t20g-s1);
+  color: var(--t20g-ink-2);
+  cursor: pointer;
+}
+.t20-loja-abastecer .ab-fonte input { position: absolute; opacity: 0; pointer-events: none; }
+.t20-loja-abastecer .ab-fonte:has(:checked) {
+  border-color: var(--t20g-accent);
+  background: color-mix(in oklab, var(--t20g-accent) 16%, var(--t20g-s1));
+  color: var(--t20g-ink);
+}
+.t20-loja-abastecer .ab-fonte:has(:focus-visible) { box-shadow: var(--t20g-foco); }
+.t20-loja-abastecer .ab-painel { display: none; flex-direction: column; gap: var(--t20g-e3); }
+.t20-loja-abastecer:has([name="fonte"][value="compendio"]:checked) .ab-painel[data-fonte="compendio"],
+.t20-loja-abastecer:has([name="fonte"][value="tabela"]:checked) .ab-painel[data-fonte="tabela"],
+.t20-loja-abastecer:has([name="fonte"][value="magias"]:checked) .ab-painel[data-fonte="magias"] { display: flex; }
+.t20-loja-abastecer .ab-painel > p { margin: 0; }
+.t20-loja-abastecer .ab-lista {
+  max-height: 200px;
+  overflow-y: auto;
+  border: 1px solid var(--t20g-line);
+  border-radius: var(--t20g-r2);
+  background: var(--t20g-s1);
+}
+.t20-loja-abastecer .ab-lista--magias { max-height: 240px; }
+.t20-loja-abastecer .ab-opcao {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--t20g-e3);
+  margin: 0;
+  padding: 4px var(--t20g-e3);
+  border-bottom: 1px solid var(--t20g-line);
+  cursor: pointer;
+}
+.t20-loja-abastecer .ab-opcao[hidden] { display: none; }
+.t20-loja-abastecer .ab-opcao:hover { background: var(--t20g-s3); }
+.t20-loja-abastecer .ab-opcao input { margin: 0; }
+.t20-loja-abastecer .ab-opcao span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t20-loja-abastecer .ab-opcao small { color: var(--t20g-ink-3); white-space: nowrap; }
+.t20-loja-abastecer .ab-chips { display: flex; flex-wrap: wrap; gap: var(--t20g-e2); }
+.t20-loja-abastecer .ab-chip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--t20g-e2);
+  margin: 0;
+  padding: 3px 12px;
+  border: 1px solid var(--t20g-line-forte);
+  border-radius: var(--t20g-r-pill);
+  color: var(--t20g-ink-2);
+  cursor: pointer;
+}
+.t20-loja-abastecer .ab-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.t20-loja-abastecer .ab-chip:has(:checked) { border-color: var(--t20g-accent); color: var(--t20g-ink); background: color-mix(in oklab, var(--t20g-accent) 14%, transparent); }
+.t20-loja-abastecer .ab-chip:has(:focus-visible) { box-shadow: var(--t20g-foco); }
+.t20-loja-abastecer .ab-grade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--t20g-e3); }
+.t20-loja-abastecer .ab-grade .ab-largo { grid-column: span 1; }
+.t20-loja-abastecer .ab-comum {
+  display: grid;
+  grid-template-columns: 160px minmax(0, 1fr);
+  align-items: end;
+  gap: var(--t20g-e4);
+  padding-top: var(--t20g-e3);
+  border-top: 1px solid var(--t20g-line);
+}
+.t20-loja-abastecer .ab-marcas { display: flex; flex-direction: column; gap: var(--t20g-e1); }
+.t20-loja-abastecer .vd-campo-rotulado { display: flex; flex-direction: column; gap: 2px; margin: 0; min-width: 0; }
+.t20-loja-abastecer .vd-campo-rotulado > span { color: var(--t20g-ink-3); font-size: 0.78em; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.t20-loja-abastecer .mc-linha { display: flex; align-items: center; gap: var(--t20g-e2); margin: 0; cursor: pointer; }
+.t20-loja-abastecer .mc-linha input { margin: 0; }
+.vd-identificacao { display: flex; flex-direction: column; gap: var(--t20g-e3, 8px); }
+.vd-identificacao .vd-campo-rotulado { display: flex; flex-direction: column; gap: 2px; margin: 0; }
+.vd-identificacao textarea { width: 100%; }
+.vd-identificacao .vd-nome-linha { display: flex; gap: 4px; align-items: center; }
+.vd-identificacao .vd-nome-linha input { flex: 1; min-width: 0; }
+.vd-identificacao .vd-nome-linha button { flex: none; width: 30px; height: 30px; margin: 0; padding: 0; line-height: 1; }
+/* Abastecer: "Nome com adjetivo" só faz sentido com "não identificados" marcado. */
+.t20-loja-abastecer .ab-adjetivo { display: none; margin-left: 22px; }
+.t20-loja-abastecer:has([name="oculto"]:checked) .ab-adjetivo { display: flex; }
+.t20-loja-abastecer .ab-pct-oculto { align-items: center; gap: var(--t20g-e2); }
+.t20-loja-abastecer .ab-pct-oculto input { width: 6ch; flex: 0 0 auto; text-align: right; }
+
+/* Caixa da ficha de Mercado: os mesmos campos de moeda do Vendedor */
+.hayd-ui.t20-loja-mercador .mc-caixa-rotulo { color: var(--t20g-ink); font-weight: 700; }
+.hayd-ui.t20-loja-mercador .mc-aba .vd-moedas { margin: var(--t20g-e1) 0 var(--t20g-e2); }
+
+/* Abastecer › Magias prontas: modo, filtros e o painel de cada modo */
+.t20-loja-abastecer .ab-modos { display: flex; flex-wrap: wrap; align-items: end; gap: var(--t20g-e2); }
+.t20-loja-abastecer .ab-filtros {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: center;
+  gap: var(--t20g-e2) var(--t20g-e3);
+  padding: var(--t20g-e3);
+  border: 1px solid var(--t20g-line);
+  border-radius: var(--t20g-r2);
+  background: var(--t20g-s1);
+}
+.t20-loja-abastecer .ab-filtro-rotulo { color: var(--t20g-ink-3); font-size: 0.78em; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.t20-loja-abastecer .ab-filtros .ab-chip { padding: 2px 10px; font-size: 0.9em; }
+.t20-loja-abastecer .ab-dica-filtro { margin: 0; }
+.t20-loja-abastecer .ab-contagem { color: var(--t20g-ink); }
+.t20-loja-abastecer .ab-so-sorteio,
+.t20-loja-abastecer .ab-so-mao { display: none; flex-direction: column; gap: var(--t20g-e3); }
+.t20-loja-abastecer:has([name="modoMagias"][value="sortear"]:checked) .ab-so-sorteio,
+.t20-loja-abastecer:has([name="modoMagias"][value="mao"]:checked) .ab-so-mao { display: flex; }
+.t20-loja-abastecer .ab-so-sorteio .vd-campo-rotulado { max-width: 160px; }
+.t20-loja-abastecer .ab-acoes-lista { display: flex; align-items: end; gap: var(--t20g-e2); }
+
+.hayd-ui.t20-loja-mercador .vd-vontade-conta { margin: 0; color: var(--t20g-ink-3); font-size: 0.88em; text-align: center; }
+.hayd-ui.t20-loja-mercador .vd-vontade-conta b { color: var(--t20g-ink); }
+
+/* Abastecer › Superiores e mágicos */
+.t20-loja-abastecer .ab-fonte { text-align: center; line-height: 1.2; }
+.t20-loja-abastecer .ab-grade--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.t20-loja-abastecer .ab-previa {
+  display: flex;
+  flex-direction: column;
+  gap: var(--t20g-e2);
+  padding: var(--t20g-e3);
+  border: 1px dashed var(--t20g-line-forte);
+  border-radius: var(--t20g-r2);
+}
+.t20-loja-abastecer .ab-previa-topo { display: flex; align-items: center; gap: var(--t20g-e3); }
+.t20-loja-abastecer .ab-previa-estado { flex: 1; margin: 0; font-size: 0.88em; }
+.t20-loja-abastecer .ab-previa-lista { display: flex; flex-direction: column; gap: 2px; max-height: 240px; margin: 0; padding: 0; overflow-y: auto; list-style: none; }
+.t20-loja-abastecer .ab-previa-lista:empty { display: none; }
+.t20-loja-abastecer .ab-previa-item {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto 24px 24px;
+  align-items: center;
+  gap: var(--t20g-e3);
+  padding: 4px var(--t20g-e2);
+  border-radius: var(--t20g-r1);
+  background: var(--t20g-s1);
+}
+.t20-loja-abastecer .ab-previa-item img { width: 32px; height: 32px; border: 0; border-radius: var(--t20g-r1); }
+.t20-loja-abastecer .ab-previa-texto { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.t20-loja-abastecer .ab-previa-texto b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.t20-loja-abastecer .ab-previa-preco { color: var(--t20g-ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.t20-loja-abastecer .mc-icone { width: 24px; height: 24px; margin: 0; padding: 0; border: 0; background: none; color: var(--t20g-ink-3); cursor: pointer; }
+.t20-loja-abastecer .mc-icone:hover { color: var(--t20g-ink); }
+
+/* Etiquetas de melhoria / material / encanto (prévia e janela de troca) */
+.ab-tags { display: flex; flex-wrap: wrap; gap: 3px; }
+.ab-tag {
+  padding: 0 6px;
+  border: 1px solid var(--t20g-line-forte);
+  border-radius: var(--t20g-r-pill);
+  color: var(--t20g-ink-2);
+  font-size: 0.74em;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+.ab-tag--melhoria { border-color: color-mix(in oklab, var(--t20g-info) 55%, transparent); color: var(--t20g-info); }
+.ab-tag--material { border-color: color-mix(in oklab, var(--t20g-aviso) 55%, transparent); color: var(--t20g-aviso); }
+.ab-tag--encanto { border-color: color-mix(in oklab, var(--t20g-accent) 60%, transparent); color: var(--t20g-accent); }
+
+/* A janela de abastecer nunca passa da tela: o formulário rola, os botões ficam à vista. */
+.t20-loja-abastecer { max-height: calc(100vh - 190px); overflow-y: auto; padding-right: var(--t20g-e2); }
+
+/* ── Troca: marcas, patamar, detalhe e barganha ──────────── */
+.hayd-ui.t20-loja-troca .tr-lado .tr-lista { grid-template-columns: auto minmax(0, 1fr) auto auto auto; }
+/* Cesta: o nome não some; o preço em moedas quebra linha se faltar espaço. */
+.hayd-ui.t20-loja-troca .tr-cesta .tr-lista { grid-template-columns: 32px minmax(5em, 1fr) auto minmax(0, auto); }
+.hayd-ui.t20-loja-troca .tr-img { position: relative; display: block; width: 32px; height: 32px; }
+.hayd-ui.t20-loja-troca .tr-img img { display: block; }
+/* Selo no canto do ícone: dá para ver o que é especial sem abrir nada */
+.hayd-ui.t20-loja-troca .tr-marca {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 1px solid var(--t20g-s0);
+  border-radius: 50%;
+  font-size: 8px;
+  color: var(--t20g-s0);
+}
+.hayd-ui.t20-loja-troca .tr-marca--melhoria { background: var(--t20g-info); }
+.hayd-ui.t20-loja-troca .tr-marca--encanto { background: var(--t20g-accent); }
+.hayd-ui.t20-loja-troca .tr-marca--oculto { background: var(--t20g-ink-3); }
+.hayd-ui.t20-loja-troca .tr-marca--revelado { background: var(--t20g-sucesso); }
+.hayd-ui.t20-loja-troca .tr-marca--riqueza { background: var(--t20g-aviso); }
+.hayd-ui.t20-loja-troca .tr-marca--grupo { background: var(--t20g-info); }
+/* Botão "Grupo" ao lado do nome: troca a lista pelo estoque do grupo. */
+.hayd-ui.t20-loja-troca .tr-fonte-grupo {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  width: auto;
+  height: 22px;
+  margin: 0;
+  padding: 0 8px;
+  border: 1px solid var(--t20g-line);
+  border-radius: var(--t20g-r-pill);
+  background: none;
+  color: var(--t20g-ink-3);
+  font-size: 0.78em;
+  font-weight: 700;
+  line-height: 20px;
+  cursor: pointer;
+}
+.hayd-ui.t20-loja-troca .tr-fonte-grupo:hover { color: var(--t20g-ink); background: var(--t20g-s3); }
+.hayd-ui.t20-loja-troca .tr-fonte-grupo.ativo { color: var(--t20g-ink); border-color: var(--t20g-accent-linha); background: var(--t20g-accent-fundo); }
+.hayd-ui.t20-loja-troca .tr-tier--superior { color: color-mix(in oklab, var(--t20g-info) 70%, var(--t20g-ink)); }
+.hayd-ui.t20-loja-troca .tr-tier--magico { color: var(--t20g-accent-forte); }
+.hayd-ui.t20-loja-troca .tr-tier--oculto { color: var(--t20g-ink-2); font-style: italic; }
+
+.hayd-ui.t20-loja-troca .tr-inspecionar {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--t20g-r1);
+  background: none;
+  color: var(--t20g-ink-3);
+  opacity: 0;
+  cursor: pointer;
+  transition: opacity var(--t20g-transicao), color var(--t20g-transicao);
+}
+.hayd-ui.t20-loja-troca .tr-item:hover .tr-inspecionar,
+.hayd-ui.t20-loja-troca .tr-inspecionar:focus-visible,
+.hayd-ui.t20-loja-troca .tr-inspecionar.ativo { opacity: 1; }
+.hayd-ui.t20-loja-troca .tr-inspecionar:hover,
+.hayd-ui.t20-loja-troca .tr-inspecionar.ativo { color: var(--t20g-accent); background: var(--t20g-s4); }
+@media (hover: none) { .hayd-ui.t20-loja-troca .tr-inspecionar { opacity: 1; } }
+
+/* Detalhe do item: janela própria ao lado da troca */
+.hayd-ui.t20-loja-inspecao .window-content { padding: 0; }
+.hayd-ui.t20-loja-troca .tr-inspetor {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-top: 3px solid var(--t20g-ink-3);
+  background: var(--t20g-s1);
+}
+.hayd-ui.t20-loja-troca .tr-inspetor--superior { border-top-color: var(--t20g-info); }
+.hayd-ui.t20-loja-troca .tr-inspetor--magico { border-top-color: var(--t20g-accent); }
+.hayd-ui.t20-loja-troca .tr-insp-topo {
+  display: flex;
+  align-items: center;
+  gap: var(--t20g-e4);
+  padding: var(--t20g-e4);
+  border-bottom: 1px solid var(--t20g-line);
+}
+.hayd-ui.t20-loja-troca .tr-insp-topo img {
+  width: 56px;
+  height: 56px;
+  border: 1px solid var(--t20g-line-forte);
+  border-radius: var(--t20g-r2);
+  background: var(--t20g-s2);
+}
+.hayd-ui.t20-loja-troca .tr-insp-titulo { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+.hayd-ui.t20-loja-troca .tr-insp-titulo b { font-size: 1.2em; line-height: 1.2; }
+.hayd-ui.t20-loja-troca .tr-insp-patamar { color: var(--t20g-ink-3); font-size: 0.85em; }
+.hayd-ui.t20-loja-troca .tr-insp-fechar {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--t20g-r1);
+  background: none;
+  color: var(--t20g-ink-3);
+  cursor: pointer;
+}
+.hayd-ui.t20-loja-troca .tr-insp-fechar:hover { color: var(--t20g-ink); background: var(--t20g-s3); }
+.hayd-ui.t20-loja-troca .tr-insp-corpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--t20g-e4);
+  flex: 1;
+  min-height: 0;
+  max-height: 60vh;
+  padding: var(--t20g-e4);
+  overflow-y: auto;
+}
+.hayd-ui.t20-loja-troca .tr-insp-numeros { display: flex; flex-wrap: wrap; gap: var(--t20g-e2); margin: 0; }
+.hayd-ui.t20-loja-troca .tr-insp-numeros div {
+  display: flex;
+  flex-direction: column;
+  min-width: 76px;
+  padding: var(--t20g-e2) var(--t20g-e3);
+  border-radius: var(--t20g-r2);
+  background: var(--t20g-s2);
+}
+.hayd-ui.t20-loja-troca .tr-insp-numeros dt { color: var(--t20g-ink-3); font-size: 0.72em; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.hayd-ui.t20-loja-troca .tr-insp-numeros dd { margin: 0; color: var(--t20g-ink); font-size: 1.05em; font-weight: 700; font-variant-numeric: tabular-nums; }
+.hayd-ui.t20-loja-troca .tr-insp-numeros dd small { color: var(--t20g-ink-2); font-size: 0.78em; font-weight: 600; }
+.hayd-ui.t20-loja-troca .tr-insp-etiquetas { display: flex; flex-wrap: wrap; gap: var(--t20g-e2); margin: 0; padding: 0; list-style: none; }
+.hayd-ui.t20-loja-troca .tr-insp-etiquetas li {
+  padding: 1px 10px;
+  border: 1px solid var(--t20g-line-forte);
+  border-radius: var(--t20g-r-pill);
+  color: var(--t20g-ink-2);
+  font-size: 0.82em;
+}
+.hayd-ui.t20-loja-troca .tr-insp-etiquetas li.destaque { border-color: var(--t20g-accent-linha); color: var(--t20g-ink); font-weight: 700; }
+.hayd-ui.t20-loja-troca .tr-insp-aviso { display: flex; gap: var(--t20g-e2); margin: 0; color: var(--t20g-ink-2); font-style: italic; }
+.hayd-ui.t20-loja-troca .tr-insp-aviso--revelado > i { color: var(--t20g-sucesso); }
+/* Melhorias, materiais e encantos em duas colunas; numa janela estreita, uma. */
+.hayd-ui.t20-loja-troca .tr-insp-entradas { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: var(--t20g-e2); margin: 0; padding: 0; list-style: none; }
+.hayd-ui.t20-loja-troca .tr-insp-entrada {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: var(--t20g-e2);
+  padding: var(--t20g-e2) var(--t20g-e3) var(--t20g-e2) var(--t20g-e2);
+  border-left: 3px solid var(--t20g-line-forte);
+  border-radius: 0 var(--t20g-r2) var(--t20g-r2) 0;
+  background: var(--t20g-s2);
+}
+.hayd-ui.t20-loja-troca .tr-insp-entrada > i { margin-top: 3px; text-align: center; }
+.hayd-ui.t20-loja-troca .tr-insp-entrada b { color: var(--t20g-ink); }
+.hayd-ui.t20-loja-troca .tr-insp-entrada small { color: var(--t20g-ink-3); }
+.hayd-ui.t20-loja-troca .tr-insp-entrada p { margin: 2px 0 0; color: var(--t20g-ink-2); font-size: 0.9em; line-height: 1.35; }
+.hayd-ui.t20-loja-troca .tr-insp-entrada--melhoria { border-left-color: var(--t20g-info); }
+.hayd-ui.t20-loja-troca .tr-insp-entrada--melhoria > i { color: var(--t20g-info); }
+.hayd-ui.t20-loja-troca .tr-insp-entrada--material { border-left-color: var(--t20g-aviso); }
+.hayd-ui.t20-loja-troca .tr-insp-entrada--material > i { color: var(--t20g-aviso); }
+.hayd-ui.t20-loja-troca .tr-insp-entrada--encanto { border-left-color: var(--t20g-accent); }
+.hayd-ui.t20-loja-troca .tr-insp-entrada--encanto > i { color: var(--t20g-accent); }
+.hayd-ui.t20-loja-troca .tr-insp-descricao { color: var(--t20g-ink-2); font-size: 0.92em; line-height: 1.45; }
+.hayd-ui.t20-loja-troca .tr-insp-descricao :is(h1, h2, h3, h4) { margin: var(--t20g-e3) 0 var(--t20g-e1); border: 0; color: var(--t20g-ink); font-size: 1em; }
+.hayd-ui.t20-loja-troca .tr-insp-descricao p { margin: 0 0 var(--t20g-e2); }
+.hayd-ui.t20-loja-troca .tr-insp-rodape {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: var(--t20g-e4);
+  padding: var(--t20g-e3) var(--t20g-e4);
+  border-top: 1px solid var(--t20g-line);
+  background: var(--t20g-s0);
+}
+/* Preços numa linha só, inteira; os botões vão para a linha de baixo. Assim
+   um valor grande não espreme nada nem quebra em duas linhas. */
+.hayd-ui.t20-loja-troca .tr-insp-precos { display: flex; flex-wrap: wrap; gap: var(--t20g-e2) var(--t20g-e5); flex: 1 1 100%; margin: 0; }
+.hayd-ui.t20-loja-troca .tr-insp-precos :is(dt, dd) { white-space: nowrap; }
+.hayd-ui.t20-loja-troca .tr-insp-rodape > button { flex: 0 0 auto; }
+.hayd-ui.t20-loja-troca .tr-insp-precos div { display: flex; flex-direction: column; }
+.hayd-ui.t20-loja-troca .tr-insp-precos dt { color: var(--t20g-ink-3); font-size: 0.72em; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.hayd-ui.t20-loja-troca .tr-insp-precos dd { margin: 0; color: var(--t20g-ink-2); font-variant-numeric: tabular-nums; }
+.hayd-ui.t20-loja-troca .tr-insp-precos .destaque dd { color: var(--t20g-ink); font-size: 1.15em; font-weight: 700; }
+.hayd-ui.t20-loja-troca .tr-insp-precos .riscado dd { text-decoration: line-through; }
+
+/* Barganha: três opções no rodapé */
+.hayd-ui.t20-loja-troca .tr-barganha {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--t20g-line-forte);
+  border-radius: var(--t20g-r-pill);
+}
+.hayd-ui.t20-loja-troca .tr-barganha > span { padding: 0 var(--t20g-e2) 0 var(--t20g-e3); color: var(--t20g-ink-2); font-size: 0.82em; white-space: nowrap; }
+.hayd-ui.t20-loja-troca .tr-barganha-op {
+  height: 22px;
+  margin: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--t20g-r-pill);
+  background: none;
+  color: var(--t20g-ink-3);
+  font-size: 0.82em;
+  line-height: 22px;
+  cursor: pointer;
+}
+.hayd-ui.t20-loja-troca .tr-barganha-op:hover { color: var(--t20g-ink); background: var(--t20g-s3); }
+.hayd-ui.t20-loja-troca .tr-barganha-op.ativo { background: var(--t20g-s3); color: var(--t20g-ink); font-weight: 700; box-shadow: inset 0 -2px 0 var(--t20g-accent); }
+.hayd-ui.t20-loja-troca .tr-barganha-op[data-barganha="0"].ativo { background: var(--t20g-s4); color: var(--t20g-ink); }
+/* Seletores deslizantes (barganha, lista/grade, categorias): o fundo da opção
+   ativa é um indicador só (.tr-pill), que anima de uma opção para a outra.
+   O JS (_deslizar) põe .tr-pill-grupo no grupo e .tr-pill-alvo na ativa. */
+.hayd-ui.t20-loja-troca .tr-pill-grupo { position: relative; }
+.hayd-ui.t20-loja-troca .tr-pill-grupo > :not(.tr-pill) { position: relative; z-index: 1; }
+.hayd-ui.t20-loja-troca .tr-pill-grupo > .tr-barganha-op,
+.hayd-ui.t20-loja-troca .tr-pill-grupo > .tr-filtro { transition: color 0.2s ease, background-color 0.2s ease; }
+.hayd-ui.t20-loja-troca .tr-pill-grupo > .tr-pill-alvo.ativo { background: transparent; box-shadow: none; }
+.hayd-ui.t20-loja-troca .tr-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  background: var(--t20g-s3);
+  box-shadow: inset 0 -2px 0 var(--t20g-accent), 0 1px 3px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+  transition:
+    transform 0.28s cubic-bezier(0.32, 0.72, 0, 1),
+    width 0.28s cubic-bezier(0.32, 0.72, 0, 1),
+    height 0.28s cubic-bezier(0.32, 0.72, 0, 1);
+}
+/* Botões de ligar e desligar (vários ao mesmo tempo): só uma transição suave. */
+.hayd-ui.t20-loja-troca .tr-filtro,
+.hayd-ui.t20-loja-troca .tr-sub,
+.hayd-ui.t20-loja-troca .tr-barganha-separar { transition: color 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease; }
+/* Campo "Venda" da barganha separada: cresce ao aparecer. */
+/* O espaço abre até a largura exata (--tr-largura, medida no JS) e o fundo
+   acompanha; o conteúdo fica invisível até o espaço estar quase aberto e
+   então entra inteiro, com um leve deslize. Nada é revelado letra a letra. */
+@keyframes tr-abrir-espaco {
+  from { max-width: 0; padding-left: 0; padding-right: 0; opacity: 0; }
+  40% { opacity: 1; }
+  to { max-width: var(--tr-largura, 120px); opacity: 1; }
+}
+@keyframes tr-mostrar-conteudo {
+  0%, 45% { opacity: 0; transform: translateX(-4px); }
+  to { opacity: 1; transform: none; }
+}
+.hayd-ui.t20-loja-troca .tr-barganha-venda { flex-shrink: 0; }
+.hayd-ui.t20-loja-troca .tr-barganha-venda.tr-entrando {
+  /* flex-shrink: 0 acima: com overflow hidden o item podia encolher na barra
+     cheia e a animação empacava em ~20px, pulando para o tamanho real no fim. */
+  overflow: hidden;
+  white-space: nowrap;
+  animation: tr-abrir-espaco 0.32s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+.hayd-ui.t20-loja-troca .tr-barganha-venda.tr-entrando > * {
+  animation: tr-mostrar-conteudo 0.32s ease-out both;
+}
+/* Fechar: o inverso da entrada; o conteúdo some logo e o espaço fecha. */
+.hayd-ui.t20-loja-troca .tr-barganha-venda.tr-saindo {
+  overflow: hidden;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: tr-abrir-espaco 0.26s cubic-bezier(0.32, 0.72, 0, 1) reverse both;
+}
+.hayd-ui.t20-loja-troca .tr-barganha-venda.tr-saindo > * {
+  animation: tr-mostrar-conteudo 0.26s ease-in reverse both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .hayd-ui.t20-loja-troca .tr-pill,
+  .hayd-ui.t20-loja-troca .tr-filtro,
+  .hayd-ui.t20-loja-troca .tr-sub { transition: none; }
+  .hayd-ui.t20-loja-troca .tr-barganha-venda.tr-entrando { animation: none; }
+}
+/* Condições do vendedor: duas linhas, rótulo apagado e valor em destaque. */
+.hayd-ui.t20-loja-troca .tr-condicoes {
+  display: grid;
+  grid-template-columns: auto auto;
+  align-items: baseline;
+  gap: 1px var(--t20g-e2);
+  margin: 0;
+  font-size: 0.82em;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.hayd-ui.t20-loja-troca .tr-condicoes > div { display: contents; }
+.hayd-ui.t20-loja-troca .tr-condicoes dt { color: var(--t20g-ink-3); font-size: 0.86em; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
+.hayd-ui.t20-loja-troca .tr-condicoes dd { margin: 0; color: var(--t20g-ink); font-weight: 700; }
+.hayd-ui.t20-loja-troca .tr-condicoes dd small { color: var(--t20g-ink-2); font-size: 1em; font-weight: 400; }
+.hayd-ui.t20-loja-troca .tr-condicoes .tr-cond--desconto { color: var(--t20g-sucesso); }
+.hayd-ui.t20-loja-troca .tr-condicoes .tr-cond--acrescimo { color: color-mix(in oklab, var(--t20g-perigo) 60%, var(--t20g-ink)); }
+/* Só o Mestre: rolar a Vontade do comerciante, junto da barganha. */
+.hayd-ui.t20-loja-troca .tr-rolar-vontade { display: inline-flex; align-items: center; gap: 4px; margin-left: 2px; border-left: 1px solid var(--t20g-line); border-radius: 0 var(--t20g-r-pill) var(--t20g-r-pill) 0; }
+/* Escolher a negociação para acompanhar (no visual do GMTools: hayd-ui) */
+.hayd-ui.t20-loja-ao-vivo .tr-ao-vivo-intro {
+  margin: 0 0 var(--t20g-e2);
+  color: var(--t20g-ink-3);
+  font-size: 0.74em;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+.hayd-ui.t20-loja-ao-vivo .tr-ao-vivo { display: flex; flex-direction: column; gap: var(--t20g-e1); margin-bottom: var(--t20g-e3); }
+.hayd-ui.t20-loja-ao-vivo .tr-ao-vivo-op {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--t20g-e3);
+  width: 100%;
+  height: auto;
+  margin: 0;
+  padding: 6px var(--t20g-e3);
+  border: 1px solid var(--t20g-line);
+  border-radius: var(--t20g-r2);
+  background: var(--t20g-s2);
+  color: var(--t20g-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color var(--t20g-transicao), background var(--t20g-transicao);
+}
+.hayd-ui.t20-loja-ao-vivo .tr-ao-vivo-op:hover,
+.hayd-ui.t20-loja-ao-vivo .tr-ao-vivo-op:focus-visible { border-color: var(--t20g-accent-linha); background: var(--t20g-s3); }
+.hayd-ui.t20-loja-ao-vivo .tr-ao-vivo-op img { width: 34px; height: 34px; border: 0; border-radius: var(--t20g-r1); object-fit: cover; }
+.hayd-ui.t20-loja-ao-vivo .tr-ao-vivo-nome { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+.hayd-ui.t20-loja-ao-vivo .tr-ao-vivo-nome b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hayd-ui.t20-loja-ao-vivo .tr-ao-vivo-nome small { color: var(--t20g-ink-3); font-size: 0.8em; }
+.hayd-ui.t20-loja-ao-vivo .tr-ao-vivo-nome small i { font-size: 0.85em; opacity: 0.8; }
+.hayd-ui.t20-loja-ao-vivo .tr-ao-vivo-seta { color: var(--t20g-ink-3); font-size: 0.8em; }
+.hayd-ui.t20-loja-ao-vivo .tr-ao-vivo-op:hover .tr-ao-vivo-seta { color: var(--t20g-accent); }
+
+/* Barganha personalizada: um campo pequeno no mesmo formato das opções */
+.hayd-ui.t20-loja-troca .tr-barganha-separar { padding: 0 6px; font-size: 0.74em; }
+.hayd-ui.t20-loja-troca .tr-barganha-venda-conteudo { display: inline-flex; align-items: center; gap: 4px; }
+.hayd-ui.t20-loja-troca .tr-barganha-outro { display: inline-flex; align-items: center; gap: 1px; padding: 0 8px 0 6px; cursor: text; }
+.hayd-ui.t20-loja-troca .tr-barganha-outro input {
+  width: 4.2ch;
+  height: 18px;
+  margin: 0;
+  padding: 0 2px;
+  border: 0;
+  border-bottom: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  box-shadow: none;
+  -moz-appearance: textfield;
+}
+.hayd-ui.t20-loja-troca .tr-barganha-outro input::-webkit-outer-spin-button,
+.hayd-ui.t20-loja-troca .tr-barganha-outro input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.hayd-ui.t20-loja-troca .tr-barganha-outro input::placeholder { color: var(--t20g-ink-3); opacity: 1; }
+.hayd-ui.t20-loja-troca .tr-barganha-outro:not(.ativo) input:placeholder-shown { width: 5ch; text-align: center; }
+.hayd-ui.t20-loja-troca .tr-barganha-outro input:focus { outline: none; box-shadow: none; }
+
+
+/* Abastecer › Compêndios: a pergunta dos superiores/mágicos só aparece com
+   Armas ou Equipamentos marcados, e as opções só com a pergunta marcada. */
+.t20-loja-abastecer .ab-superiores { display: none; flex-direction: column; gap: var(--t20g-e3); padding: var(--t20g-e3); border: 1px solid var(--t20g-line); border-radius: var(--t20g-r2); background: var(--t20g-s1); }
+.t20-loja-abastecer:has([name="categorias"][value="arma"]:checked) .ab-superiores,
+.t20-loja-abastecer:has([name="categorias"][value="equipamento"]:checked) .ab-superiores { display: flex; }
+.t20-loja-abastecer .ab-superiores:has([name="comSuperiores"]:checked) { border-color: var(--t20g-accent-linha); }
+.t20-loja-abastecer .ab-pergunta b { color: var(--t20g-ink); font-weight: 700; }
+.t20-loja-abastecer .ab-superiores-opcoes { display: none; flex-direction: column; gap: var(--t20g-e3); }
+.t20-loja-abastecer .ab-superiores:has([name="comSuperiores"]:checked) .ab-superiores-opcoes { display: flex; }
+.t20-loja-abastecer .ab-superiores-opcoes > p { margin: 0; }
+.t20-loja-abastecer input.ab-num { width: 80px; text-align: center; }
+
+/* Limpar prateleira: rótulos curtos numa linha só (o botão do diálogo
+   quebrava ícone e texto em várias linhas na largura padrão). */
+.t20-loja-limpar-dialogo .dialog-buttons > button { white-space: nowrap; }
+
+/* Selos de material/melhorias/encantos ao lado do nome, na prateleira do
+   Vendedor e na troca: as classes .hbdg do T20 Hayd Itens (styles/badges.css).
+   O nome encolhe com reticências; os selos nunca somem. */
+.hayd-ui.t20-loja-mercador .vd-nome-celula { display: flex; align-items: center; gap: 0; min-width: 0; }
+.hayd-ui.t20-loja-mercador .vd-nome-celula .mc-item-nome { min-width: 0; }
+.hayd-ui.t20-loja-mercador .vd-nome-celula .hbdgs { margin-left: 6px; }
+/* Na troca as colunas são estreitas: os selos descem para baixo do nome. */
+.hayd-ui.t20-loja-troca .tr-nome-celula { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: 0; }
+.hayd-ui.t20-loja-troca .tr-nome-celula .tr-item-nome { max-width: 100%; }
+.hayd-ui.t20-loja-troca .tr-nome-celula .hbdgs { flex-wrap: wrap; margin-left: 0; max-width: 100%; }
+.hayd-ui.t20-loja-mercador .vd-tier--superior { color: color-mix(in oklab, var(--t20g-info) 70%, var(--t20g-ink)); }
+.hayd-ui.t20-loja-mercador .vd-tier--magico { color: var(--t20g-accent-forte); }
+
+/* Reserva sem o T20 Hayd Itens ativo: o mesmo desenho dos .hbdg dele. */
+.t20l-selos { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 4px; vertical-align: middle; }
+.t20l-selos .hbdg {
+  --h: 250; --c: .03;
+  --hbdg-base: oklch(.6 calc(var(--c) * 1.3) var(--h));
+  display: inline-flex; align-items: center; gap: 4px; height: 18px; padding: 0 6px 0 5px;
+  font: 600 11px/1 var(--font-primary, "Signika", system-ui, sans-serif); letter-spacing: .2px; white-space: nowrap;
+  color: color-mix(in oklch, var(--hbdg-base) 50%, currentColor);
+  background: color-mix(in oklab, var(--hbdg-base) 12%, transparent);
+  border: 1px solid color-mix(in oklab, var(--hbdg-base) 42%, transparent);
+  border-radius: 4px;
+}
+.t20l-selos .hbdg > svg, .t20l-selos .hbdg > i { flex: none; width: 10px; height: 10px; font-size: 9px; display: grid; place-items: center; }
+.t20l-selos .hbdg-icone { padding: 0 5px; }
+.t20l-selos .hbdg-mel { --h: 82; --c: .17; }
+.t20l-selos .hbdg-enc { --h: 308; --c: .2; }
+
+/* ── Troca: grade (vitrine) ──────────────────────────────────
+   Ladrilho em três colunas: selos (material, melhorias, encantos)
+   empilhados à esquerda, o ícone no meio e a quantidade no canto direito;
+   o preço numa linha só dele embaixo, na mesma altura em todos os
+   ladrilhos. O nome fica no tooltip do ladrilho. */
+.hayd-ui.t20-loja-troca .tr-lado .tr-lista.tr-lista--grade {
+  grid-template-columns: repeat(auto-fill, minmax(108px, 1fr));
+  gap: 6px;
+  --tr-lista-topo: 0px; /* o gap da grade já dá o respiro depois do espaçador */
+  padding: 0 var(--t20g-e3) 6px;
+}
+.hayd-ui.t20-loja-troca .tr-lista--grade > .tr-item {
+  position: relative;
+  grid-column: auto;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 48px minmax(0, 1fr);
+  grid-template-areas: "selos img ." "preco preco preco";
+  grid-template-rows: 48px auto;
+  align-items: start;
+  gap: 5px 3px;
+  min-width: 0;
+  padding: 8px 4px 6px;
+  border: 1px solid var(--t20g-line);
+  border-radius: var(--t20g-r2);
+  background: var(--t20g-s1);
+}
+.hayd-ui.t20-loja-troca .tr-lista--grade > .tr-item[hidden] { display: none; }
+.hayd-ui.t20-loja-troca .tr-lista--grade > .tr-item:hover { border-color: var(--t20g-line-forte); background: var(--t20g-s3); }
+.hayd-ui.t20-loja-troca .tr-lista--grade > .tr-borda--superior { border-color: color-mix(in oklab, var(--t20g-info) 55%, var(--t20g-line)); }
+.hayd-ui.t20-loja-troca .tr-lista--grade > .tr-borda--magico { border-color: color-mix(in oklab, var(--t20g-accent) 55%, var(--t20g-line)); }
+.hayd-ui.t20-loja-troca .tr-lista--grade .tr-img { grid-area: img; }
+.hayd-ui.t20-loja-troca .tr-lista--grade .tr-img,
+.hayd-ui.t20-loja-troca .tr-lista--grade .tr-item > .tr-img img { width: 48px; height: 48px; }
+.hayd-ui.t20-loja-troca .tr-lista--grade :is(.tr-item-nome, .tr-inspecionar) { display: none; }
+.hayd-ui.t20-loja-troca .tr-lista--grade .tr-nome-celula { grid-area: selos; justify-self: start; display: flex; min-width: 0; min-height: 0; }
+/* Selos em coluna e mais compactos, para caber ao lado do ícone. */
+.hayd-ui.t20-loja-troca .tr-lista--grade .t20l-selos { flex-direction: column; align-items: flex-start; gap: 2px; }
+.hayd-ui.t20-loja-troca .tr-lista--grade .t20l-selos .hbdg { gap: 2px; height: 15px; padding: 0 3px; font-size: 10px; }
+.hayd-ui.t20-loja-troca .tr-lista--grade .t20l-selos .hbdg-icone { padding: 0 3px; }
+.hayd-ui.t20-loja-troca .tr-lista--grade .tr-item-qtd { position: absolute; top: 3px; right: 6px; min-width: 0; font-size: 0.76em; }
+.hayd-ui.t20-loja-troca .tr-lista--grade .tr-item-preco { grid-area: preco; justify-self: center; min-width: 0; max-width: 100%; font-size: 0.86em; text-align: center; }
+.hayd-ui.t20-loja-troca .tr-lista--grade .t20l-precos-moedas { justify-content: center; }
+
+/* ── Troca: cesta em duas linhas ─────────────────────────────
+   Em cima o nome (até duas linhas) e o X; embaixo − quantidade + e o
+   preço. A linha em si não faz nada ao clicar: só os controles. */
+.hayd-ui.t20-loja-troca .tr-cesta .tr-lista > .tr-item--cesta {
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  grid-template-areas: "img nome tirar" "img qtd preco";
+  row-gap: 4px;
+  align-items: center;
+  padding: 6px var(--t20g-e4);
+  border-bottom: 1px solid var(--t20g-line);
+  cursor: default;
+}
+.hayd-ui.t20-loja-troca .tr-item--cesta:hover { background: var(--t20g-s2); }
+.hayd-ui.t20-loja-troca .tr-item--cesta > .tr-img { grid-area: img; align-self: start; }
+.hayd-ui.t20-loja-troca .tr-item--cesta > .tr-nome-celula { grid-area: nome; }
+.hayd-ui.t20-loja-troca .tr-item--cesta .tr-item-nome {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  line-height: 1.25;
+}
+.hayd-ui.t20-loja-troca .tr-item--cesta > .tr-cesta-tirar { grid-area: tirar; justify-self: end; }
+.hayd-ui.t20-loja-troca .tr-item--cesta > .tr-cesta-qtd { grid-area: qtd; justify-self: start; }
+.hayd-ui.t20-loja-troca .tr-item--cesta > .tr-item-preco { grid-area: preco; justify-self: end; min-width: 0; }
+.hayd-ui.t20-loja-troca .tr-cesta-qtd { display: inline-flex; align-items: center; gap: 2px; }
+.hayd-ui.t20-loja-troca :is(.tr-cesta-qtd button, .tr-cesta-tirar) {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--t20g-line);
+  border-radius: var(--t20g-r1);
+  background: none;
+  color: var(--t20g-ink-2);
+  font-size: 0.75em;
+  line-height: 1;
+  cursor: pointer;
+}
+.hayd-ui.t20-loja-troca :is(.tr-cesta-qtd button, .tr-cesta-tirar):hover:not(:disabled) { color: var(--t20g-ink); background: var(--t20g-s3); }
+.hayd-ui.t20-loja-troca .tr-cesta-tirar { border-color: transparent; }
+.hayd-ui.t20-loja-troca .tr-cesta-tirar:hover { color: var(--t20g-perigo); }
+.hayd-ui.t20-loja-troca .tr-cesta-qtd button:disabled { opacity: 0.35; cursor: default; }
+.hayd-ui.t20-loja-troca .tr-cesta-qtd input {
+  width: 4ch;
+  height: 22px;
+  margin: 0;
+  padding: 0 2px;
+  border: 1px solid var(--t20g-line);
+  border-radius: var(--t20g-r1);
+  background: var(--t20g-s1);
+  color: var(--t20g-ink);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  -moz-appearance: textfield;
+}
+.hayd-ui.t20-loja-troca .tr-cesta-qtd input::-webkit-inner-spin-button,
+.hayd-ui.t20-loja-troca .tr-cesta-qtd input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }

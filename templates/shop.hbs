@@ -23,7 +23,9 @@
   {{!-- ── Cabeçalho: saldo do personagem ── --}}
   <div class="shop-wealth-bar">
     <span class="wealth-label"><i class="fas fa-coins"></i> Saldo de <strong>{{actor.name}}</strong>:</span>
-    <span class="wealth-coin gold">{{wealth.to}} <abbr title="Tibar de Ouro">TO</abbr></span>
+    {{#if (eq mode "sell")}}{{#if grupoNome}}<button type="button" class="btn-venda-grupo {{#if vendaDoGrupo}}ativo{{/if}}" title="{{#if vendaDoGrupo}}Voltar ao inventário de {{actor.name}}{{else}}Vender do estoque do grupo ({{grupoNome}}){{/if}}" aria-pressed="{{#if vendaDoGrupo}}true{{else}}false{{/if}}"><i class="fas fa-users"></i> Grupo</button>{{/if}}{{/if}}
+    {{#if wealth.tl}}<span class="wealth-coin platinum">{{wealth.tl}} <abbr title="Tibar de Platina">TL</abbr></span>{{/if}}
+    <span class="wealth-coin gold">{{wealth.to}}<abbr title="Tibar de Ouro">TO</abbr></span>
     <span class="wealth-coin silver">{{wealth.tp}} <abbr title="Tibar de Prata">TP</abbr></span>
     <span class="wealth-coin copper">{{wealth.tc}} <abbr title="Tibar de Cobre">TC</abbr></span>
     <span class="wealth-total">(= {{wealth.totalSilver}} TP total)</span>

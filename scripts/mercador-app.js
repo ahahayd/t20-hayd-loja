@@ -12,9 +12,11 @@
  */
 
 import { MODULE_ID, abrirLojaDoMercador } from './main.js';
-import { getShopItems, cartaoLoja, linhaCartao, moedasChips, precoDisplay } from './shop-app.js';
+import { getShopItems, cartaoLoja, linhaCartao, precoDisplay } from './shop-app.js';
+import { dadosVendedor, ouvirVendedor, soltarNoVendedor, moedasDoComercio } from './vendedor-app.js';
+import { verNegociacoes } from './troca-app.js';
 import {
-  TIPO_MERCADOR, COMUNIDADES, configPadrao, configMercador, gerarEstoque, itensDoEstoque,
+  ehMercador, ehVendedor, ESTILOS, TIPO_MERCADOR, COMUNIDADES, configPadrao, configMercador, gerarEstoque, itensDoEstoque,
   itemIlimitado, caixaEmCobre, qtdEmEstoque, TIPOS_ESTOQUE, precoDaPeca,
 } from './mercador.mjs';
 
@@ -53,7 +55,7 @@ export function registrarTipoMercador() {
   Config.registerSheet(Actor, MODULE_ID, MercadorFicha, {
     types: [TIPO_MERCADOR],
     makeDefault: true,
-    label: 'Ficha de Mercador',
+    label: 'Ficha de Comércio',
   });
 
   // Mercador novo: todos veem (para abrir a loja), token sempre vinculado.
@@ -65,7 +67,8 @@ export function registrarTipoMercador() {
     };
     if (dados.ownership?.default === undefined) mudar['ownership.default'] = CONST.DOCUMENT_OWNERSHIP_LEVELS.LIMITED;
     if (!dados.img || dados.img === CONFIG.Actor.documentClass.DEFAULT_ICON) mudar.img = 'icons/environment/settlement/market-stall.webp';
-    if (!foundry.utils.getProperty(dados, `flags.${MODULE_ID}.mercador`)) mudar[`flags.${MODULE_ID}.mercador`] = configPadrao('vila');
+    // Nasce Vendedor (o caso comum: um token no mapa); a ficha troca para Mercado.
+    if (!foundry.utils.getProperty(dados, `flags.${MODULE_ID}.mercador`)) mudar[`flags.${MODULE_ID}.mercador`] = { ...configPadrao('vila'), estilo: 'vendedor' };
     ator.updateSource(mudar);
   });
 
@@ -73,10 +76,10 @@ export function registrarTipoMercador() {
   // mão, nasce vinculado: o estoque do mapa é o estoque do ator.
   Hooks.on('preCreateToken', (token, dados) => {
     const ator = game.actors.get(dados.actorId ?? token.actorId);
-    if (ator?.type === TIPO_MERCADOR && !token.actorLink) token.updateSource({ actorLink: true });
+    if (ehMercador(ator) && !token.actorLink) token.updateSource({ actorLink: true });
   });
   Hooks.on('preUpdateToken', (token, mudanca) => {
-    if (token.actor?.type === TIPO_MERCADOR && mudanca.actorLink === false) mudanca.actorLink = true;
+    if (ehMercador(token.actor) && mudanca.actorLink === false) mudanca.actorLink = true;
   });
 }
 
@@ -98,20 +101,25 @@ export class MercadorFicha extends ActorSheetV1 {
   static get defaultOptions() {
     return foundry.utils.mergeObject(super.defaultOptions, {
       template: `modules/${MODULE_ID}/templates/mercador.hbs`,
-      width: 660,
+      width: 720,
       height: 760,
       resizable: true,
       // Ficha não passa pelo renderApplication no v13: as classes da família vêm daqui.
       classes: ['t20-loja-settings', 't20-loja-mercador', 'sheet', 'actor', 'hayd-ui', 'hayd-ui-escuro'],
       tabs: [{ navSelector: '.mc-abas', contentSelector: '.mc-conteudo', initial: 'estoque' }],
-      scrollY: ['.mc-aba'],
-      dragDrop: [{ dragSelector: '.mc-item', dropSelector: null }],
+      scrollY: ['.mc-aba', '.vd-corpo'],
+      dragDrop: [{ dragSelector: '.mc-item[data-item-id]', dropSelector: null }],
       submitOnChange: true,
       closeOnSubmit: false,
     });
   }
 
-  get title() { return `Mercador: ${this.actor.name}`; }
+  get title() { return `Comércio: ${this.actor.name}`; }
+
+  /** Cada estilo tem a sua ficha: Mercado (mercador.hbs) ou Vendedor (vendedor.hbs). */
+  get template() {
+    return `modules/${MODULE_ID}/templates/${ehVendedor(this.actor) ? 'vendedor' : 'mercador'}.hbs`;
+  }
 
   /**
    * Quem não é dono não vê a ficha: abrir o mercador abre a loja dele.
@@ -132,6 +140,10 @@ export class MercadorFicha extends ActorSheetV1 {
     const cfg = this.cfg;
     const def = COMUNIDADES[cfg.comunidade];
     const catalogo = await getShopItems().catch(() => []);
+    const estilos = Object.entries(ESTILOS).map(([chave, e]) => ({ chave, ...e, ativo: chave === (cfg.estilo ?? 'mercado') }));
+    if (ehVendedor(this.actor)) {
+      return { ...data, ator: this.actor, cfg, estilos, filtro: this._filtro, ...dadosVendedor(this.actor, catalogo) };
+    }
     const precoDe = precoDaPeca(catalogo);
     const d = this.actor.system?.dinheiro ?? {};
 
@@ -160,6 +172,7 @@ export class MercadorFicha extends ActorSheetV1 {
       ...data,
       ator: this.actor,
       cfg,
+      estilos,
       def,
       comunidades: Object.entries(COMUNIDADES).map(([chave, c]) => ({ chave, ...c, ativa: chave === cfg.comunidade })),
       pecas,
@@ -170,7 +183,7 @@ export class MercadorFicha extends ActorSheetV1 {
         pecas: aVenda.reduce((s, i) => s + (itemIlimitado(i) ? 0 : qtdEmEstoque(i)), 0),
         ilimitados: aVenda.filter(itemIlimitado).length,
       },
-      caixa: moedasChips({ to: d.to, tp: d.tp, tc: d.tc }, { ocultarZeros: false }),
+      moedas: moedasDoComercio(this.actor),
       caixaTP: (caixaEmCobre(this.actor) / 10).toLocaleString('pt-BR'),
       precoMax: cfg.catalogo.precoMax ?? '',
       substituir: this._substituir,
@@ -213,7 +226,7 @@ export class MercadorFicha extends ActorSheetV1 {
   /** Esconde as linhas que não batem com o filtro, sem redesenhar. */
   _aplicarFiltro(html) {
     const q = this._filtro.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim();
-    for (const linha of (html[0] ?? html).querySelectorAll('.mc-item')) {
+    for (const linha of (html[0] ?? html).querySelectorAll('.mc-itens .mc-item')) {
       const nome = linha.dataset.busca ?? '';
       linha.hidden = !!q && !nome.includes(q);
     }
@@ -223,6 +236,36 @@ export class MercadorFicha extends ActorSheetV1 {
     super.activateListeners(html);
     this._aplicarFiltro(html);
     if (!this.isEditable) return;
+
+    // Estilo: Mercado ou Vendedor (a ficha se redesenha com o template do estilo).
+    html.find('[data-estilo]').on('click', ev => {
+      const estilo = ev.currentTarget.dataset.estilo;
+      if (estilo !== (this.cfg.estilo ?? 'mercado')) this.actor.setFlag(MODULE_ID, 'mercador', { estilo });
+    });
+
+    html.find('.mc-filtro').on('input', ev => {
+      this._filtro = ev.currentTarget.value;
+      this._aplicarFiltro(html);
+    });
+
+    // Linhas da prateleira (iguais nos dois estilos)
+    const peca = ev => this.actor.items.get(ev.currentTarget.closest('[data-item-id]')?.dataset.itemId);
+    html.find('.mc-item-qtd').on('change', ev => {
+      ev.stopPropagation();
+      const item = peca(ev);
+      const n = Math.max(0, Math.floor(Number(ev.currentTarget.value) || 0));
+      item?.update({ 'system.qtd': n });
+    });
+    html.find('.mc-item-inf').on('click', ev => {
+      const item = peca(ev);
+      item?.setFlag(MODULE_ID, 'ilimitado', !itemIlimitado(item));
+    });
+    html.find('.mc-item-abrir').on('click', ev => peca(ev)?.sheet.render(true));
+    html.find('.mc-item-apagar').on('click', ev => peca(ev)?.delete());
+    // Vendedor: o Mestre escolhe a negociação de um jogador para acompanhar.
+    html.find('.mc-ver-loja').on('click', () => (ehVendedor(this.actor) ? verNegociacoes(this.actor) : abrirLojaDoMercador(this.actor)));
+
+    if (ehVendedor(this.actor)) return ouvirVendedor(this, html);
 
     html.find('[data-campo]').on('change', ev => { ev.stopPropagation(); this._salvarCampos(html); });
     html.find('[data-gerar]').on('change', ev => { ev.stopPropagation(); this._lerGeracao(html); });
@@ -241,33 +284,11 @@ export class MercadorFicha extends ActorSheetV1 {
       await this.actor.setFlag(MODULE_ID, 'mercador', cfg);
     });
 
-    html.find('.mc-filtro').on('input', ev => {
-      this._filtro = ev.currentTarget.value;
-      this._aplicarFiltro(html);
-    });
-
-    // Linhas do estoque
-    const peca = ev => this.actor.items.get(ev.currentTarget.closest('[data-item-id]')?.dataset.itemId);
-    html.find('.mc-item-qtd').on('change', ev => {
-      ev.stopPropagation();
-      const item = peca(ev);
-      const n = Math.max(0, Math.floor(Number(ev.currentTarget.value) || 0));
-      item?.update({ 'system.qtd': n });
-    });
-    html.find('.mc-item-inf').on('click', ev => {
-      const item = peca(ev);
-      item?.setFlag(MODULE_ID, 'ilimitado', !itemIlimitado(item));
-    });
-    html.find('.mc-item-abrir').on('click', ev => peca(ev)?.sheet.render(true));
-    html.find('.mc-item-apagar').on('click', ev => peca(ev)?.delete());
-
     html.find('.mc-ilimitar').on('click', async () => {
       const itens = itensDoEstoque(this.actor);
       const todos = itens.every(itemIlimitado);
       await this.actor.updateEmbeddedDocuments('Item', itens.map(i => ({ _id: i.id, [`flags.${MODULE_ID}.ilimitado`]: !todos })));
     });
-
-    html.find('.mc-ver-loja').on('click', () => abrirLojaDoMercador(this.actor));
 
     html.find('.mc-gerar').on('click', ev => this._gerar(html, ev.currentTarget));
   }
@@ -314,6 +335,7 @@ export class MercadorFicha extends ActorSheetV1 {
 
   /** Item solto na ficha: empilha com a mesma peça em vez de duplicar. */
   async _onDropItemCreate(itemData) {
+    if (ehVendedor(this.actor)) return soltarNoVendedor(this.actor, itemData);
     const lista = (Array.isArray(itemData) ? itemData : [itemData]).filter(d => TIPOS_ESTOQUE.has(d.type));
     if (!lista.length) {
       ui.notifications.warn('Mercadores vendem armas, equipamentos, consumíveis e tesouros.');

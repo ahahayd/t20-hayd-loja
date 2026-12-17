@@ -1,0 +1,172 @@
+{{!-- templates/troca.hbs — Janela de troca com um Vendedor: o personagem à esquerda, o vendedor à direita --}}
+<div class="tr-app {{#if fechado}}tr-fechado{{/if}} {{#if ocupado}}tr-ocupado{{/if}}">
+  <div class="tr-colunas">
+
+    {{!-- ══ O personagem ══ --}}
+    <section class="tr-col tr-lado tr-lado--comprador">
+      <header class="tr-cab">
+        <img class="tr-retrato" src="{{comprador.img}}" alt="">
+        <b class="tr-nome-ator">{{comprador.nome}}</b>
+        {{#if comprador.grupo}}<button type="button" class="tr-fonte-grupo {{#if comprador.doGrupo}}ativo{{/if}}" data-fonte-grupo data-tooltip="{{#if comprador.doGrupo}}Voltar ao inventário de {{comprador.nome}}{{else}}Vender do estoque do grupo ({{comprador.grupo}}){{/if}}" aria-pressed="{{#if comprador.doGrupo}}true{{else}}false{{/if}}"><i class="fa-solid fa-users"></i><span>Grupo</span></button>{{/if}}
+        <span class="tr-moedas">{{{comprador.moedas}}}</span>
+      </header>
+      <label class="tr-busca"><i class="fa-solid fa-magnifying-glass"></i><input type="search" data-busca="comprador" placeholder="Buscar" value="{{busca.comprador}}"></label>
+      <div class="tr-filtros" data-filtros="comprador">
+        <div class="tr-filtros-grupos" role="group" aria-label="Categorias">
+          {{#each comprador.filtros}}<button type="button" class="tr-filtro {{#if ativo}}ativo{{/if}}" data-filtro-grupo="{{chave}}" data-tooltip="{{rotulo}}{{#if n}} ({{n}}){{/if}}" aria-label="{{rotulo}}" aria-pressed="{{#if ativo}}true{{else}}false{{/if}}">{{#if icone}}<i class="fa-solid {{icone}}"></i>{{else}}{{curto}}{{/if}}</button>{{/each}}
+        </div>
+        {{#if comprador.temEspeciais}}<button type="button" class="tr-filtro {{#if comprador.especiais}}ativo{{/if}}" data-filtro-alternar="especiais" data-tooltip="Só itens superiores / encantados" aria-label="Só itens superiores / encantados" aria-pressed="{{#if comprador.especiais}}true{{else}}false{{/if}}"><i class="fa-solid fa-wand-sparkles"></i></button>{{/if}}
+        <button type="button" class="tr-filtro tr-ordem" data-ordem="comprador" data-tooltip="Ordem: {{comprador.ordem.rotulo}}" aria-label="Ordem: {{comprador.ordem.rotulo}}"><i class="fa-solid {{comprador.ordem.icone}}"></i></button>
+        {{> subfiltrosTroca comprador}}
+      </div>
+      <ol class="tr-lista {{#if comprador.grade}}tr-lista--grade{{/if}}" data-lista="comprador">
+        {{#each comprador.itens}}{{#if cabecalho}}
+        <li class="tr-grupo" data-grupo="{{chave}}"><i class="fa-solid {{icone}}"></i><span>{{rotulo}}</span><span class="tr-grupo-n">{{n}}</span></li>
+        {{else}}
+        <li class="tr-item tr-borda--{{tier}} {{#unless vendivel}}tr-esgotado{{/unless}}" {{#if vendivel}}data-acao="vender"{{/if}} data-id="{{id}}" data-grupo="{{grupo}}" data-busca="{{busca}}" {{#if dica}}data-tooltip="{{dica}}"{{/if}}>
+          <span class="tr-img">
+            <img src="{{img}}" alt="" loading="lazy">
+            {{#if oculto}}<i class="tr-marca tr-marca--oculto fa-solid fa-eye-slash" data-tooltip="Não identificado"></i>{{/if}}
+            {{#if riqueza}}<i class="tr-marca tr-marca--riqueza fa-solid fa-gem" data-tooltip="Riqueza: vendida pelo valor total"></i>{{/if}}
+          </span>
+          <span class="tr-nome-celula"><span class="tr-item-nome tr-tier--{{tier}}">{{nome}}{{#if equipado}} <i class="fa-solid fa-shirt tr-equipado" aria-label="equipado"></i>{{/if}}</span>{{{selos}}}</span>
+          <span class="tr-item-qtd">×{{qtd}}</span>
+          <span class="tr-item-preco">{{preco}}</span>
+          <button type="button" class="tr-inspecionar {{#if inspecionado}}ativo{{/if}}" data-tooltip="Ver o item" aria-label="Ver {{nome}}"><i class="fa-solid fa-magnifying-glass"></i></button>
+        </li>
+        {{/if}}
+        {{else}}
+        <li class="tr-vazio">{{comprador.vazio}}</li>
+        {{/each}}
+      </ol>
+    </section>
+
+    {{!-- ══ Vendendo ══ --}}
+    <section class="tr-col tr-cesta">
+      <header class="tr-cab tr-cab--cesta"><i class="fa-solid fa-hand-holding-dollar"></i><b>Vendendo</b></header>
+      <ol class="tr-lista">
+        {{#each venda.linhas}}
+        <li class="tr-item tr-item--cesta" data-origem="comprador" data-id="{{id}}">
+          <span class="tr-img">
+            <img src="{{img}}" alt="" loading="lazy">
+            {{#if doGrupo}}<i class="tr-marca tr-marca--grupo fa-solid fa-users" data-tooltip="Do estoque do grupo"></i>{{/if}}
+            {{#if oculto}}<i class="tr-marca tr-marca--oculto fa-solid fa-eye-slash" data-tooltip="Não identificado"></i>{{/if}}
+          </span>
+          <span class="tr-nome-celula"><span class="tr-item-nome tr-tier--{{tier}}">{{nome}}</span>{{{selos}}}</span>
+          <button type="button" class="tr-cesta-tirar" data-cesta="tirar" aria-label="Tirar {{nome}} da cesta"><i class="fa-solid fa-xmark"></i></button>
+          <span class="tr-cesta-qtd">
+            <button type="button" data-cesta="menos" aria-label="Um a menos"><i class="fa-solid fa-minus"></i></button>
+            <input type="number" min="0" {{#if max}}max="{{max}}"{{/if}} step="1" value="{{qtd}}" data-cesta-qtd aria-label="Quantidade de {{nome}}">
+            <button type="button" data-cesta="mais" aria-label="Um a mais" {{#unless podeMais}}disabled{{/unless}}><i class="fa-solid fa-plus"></i></button>
+          </span>
+          <span class="tr-item-preco">{{total}}</span>
+        </li>
+        {{else}}
+        <li class="tr-dica">{{#if aceitaVenda}}Clique nos seus itens para adicioná-los à venda.<small>Shift+clique adiciona a pilha toda · Botão direito mostra o item</small>{{else}}{{vendedor.nome}} não compra itens.{{/if}}</li>
+        {{/each}}
+      </ol>
+      <footer class="tr-total"><span>Total</span><b>{{venda.total}}</b></footer>
+    </section>
+
+    {{!-- ══ Comprando ══ --}}
+    <section class="tr-col tr-cesta">
+      <header class="tr-cab tr-cab--cesta"><i class="fa-solid fa-basket-shopping"></i><b>Comprando</b></header>
+      <ol class="tr-lista">
+        {{#each compra.linhas}}
+        <li class="tr-item tr-item--cesta" data-origem="vendedor" data-id="{{id}}">
+          <span class="tr-img">
+            <img src="{{img}}" alt="" loading="lazy">
+            {{#if oculto}}<i class="tr-marca tr-marca--oculto fa-solid fa-eye-slash" data-tooltip="Não identificado"></i>{{/if}}
+          </span>
+          <span class="tr-nome-celula"><span class="tr-item-nome tr-tier--{{tier}}">{{nome}}</span>{{{selos}}}</span>
+          <button type="button" class="tr-cesta-tirar" data-cesta="tirar" aria-label="Tirar {{nome}} da cesta"><i class="fa-solid fa-xmark"></i></button>
+          <span class="tr-cesta-qtd">
+            <button type="button" data-cesta="menos" aria-label="Um a menos"><i class="fa-solid fa-minus"></i></button>
+            <input type="number" min="0" {{#if max}}max="{{max}}"{{/if}} step="1" value="{{qtd}}" data-cesta-qtd aria-label="Quantidade de {{nome}}">
+            <button type="button" data-cesta="mais" aria-label="Um a mais" {{#unless podeMais}}disabled{{/unless}}><i class="fa-solid fa-plus"></i></button>
+          </span>
+          <span class="tr-item-preco">{{total}}</span>
+        </li>
+        {{else}}
+        <li class="tr-dica">Clique nos itens de {{vendedor.nome}} para adicioná-los à compra.<small>Shift+clique adiciona a pilha toda · Botão direito mostra o item</small></li>
+        {{/each}}
+      </ol>
+      <footer class="tr-total"><span>Total</span><b>{{compra.total}}</b></footer>
+    </section>
+
+    {{!-- ══ O vendedor ══ --}}
+    <section class="tr-col tr-lado tr-lado--vendedor">
+      <header class="tr-cab">
+        <img class="tr-retrato" src="{{vendedor.img}}" alt="">
+        <b class="tr-nome-ator">{{vendedor.nome}}</b>
+        <span class="tr-moedas">{{#if vendedor.ilimitado}}<span class="t20l-coin t20l-vazio" data-tooltip="Dinheiro sem fim">∞</span>{{else}}{{{vendedor.moedas}}}{{/if}}</span>
+      </header>
+      <label class="tr-busca"><i class="fa-solid fa-magnifying-glass"></i><input type="search" data-busca="vendedor" placeholder="Buscar" value="{{busca.vendedor}}"></label>
+      <div class="tr-filtros" data-filtros="vendedor">
+        <div class="tr-filtros-grupos" role="group" aria-label="Categorias">
+          {{#each vendedor.filtros}}<button type="button" class="tr-filtro {{#if ativo}}ativo{{/if}}" data-filtro-grupo="{{chave}}" data-tooltip="{{rotulo}}{{#if n}} ({{n}}){{/if}}" aria-label="{{rotulo}}" aria-pressed="{{#if ativo}}true{{else}}false{{/if}}">{{#if icone}}<i class="fa-solid {{icone}}"></i>{{else}}{{curto}}{{/if}}</button>{{/each}}
+        </div>
+        {{#if vendedor.temEspeciais}}<button type="button" class="tr-filtro {{#if vendedor.especiais}}ativo{{/if}}" data-filtro-alternar="especiais" data-tooltip="Só itens superiores / encantados" aria-label="Só itens superiores / encantados" aria-pressed="{{#if vendedor.especiais}}true{{else}}false{{/if}}"><i class="fa-solid fa-wand-sparkles"></i></button>{{/if}}
+        <button type="button" class="tr-filtro {{#if vendedor.cabe}}ativo{{/if}}" data-filtro-alternar="cabe" data-tooltip="Só o que dá para pagar" aria-label="Só o que dá para pagar" aria-pressed="{{#if vendedor.cabe}}true{{else}}false{{/if}}"><i class="fa-solid fa-coins"></i></button>
+        <button type="button" class="tr-filtro tr-ordem" data-ordem="vendedor" data-tooltip="Ordem: {{vendedor.ordem.rotulo}}" aria-label="Ordem: {{vendedor.ordem.rotulo}}"><i class="fa-solid {{vendedor.ordem.icone}}"></i></button>
+        {{> subfiltrosTroca vendedor}}
+      </div>
+      <ol class="tr-lista {{#if vendedor.grade}}tr-lista--grade{{/if}}" data-lista="vendedor">
+        {{#each vendedor.itens}}{{#if cabecalho}}
+        <li class="tr-grupo" data-grupo="{{chave}}"><i class="fa-solid {{icone}}"></i><span>{{rotulo}}</span><span class="tr-grupo-n">{{n}}</span></li>
+        {{else}}
+        <li class="tr-item tr-borda--{{tier}} {{#if esgotado}}tr-esgotado{{else if caro}}tr-caro{{/if}}" data-acao="comprar" data-id="{{id}}" data-grupo="{{grupo}}" data-busca="{{busca}}" {{#if dica}}data-tooltip="{{dica}}"{{/if}}>
+          <span class="tr-img">
+            <img src="{{img}}" alt="" loading="lazy">
+            {{#if oculto}}<i class="tr-marca tr-marca--oculto fa-solid fa-eye-slash" data-tooltip="Não identificado"></i>{{/if}}
+            {{#if revelado}}<i class="tr-marca tr-marca--revelado fa-solid fa-eye" data-tooltip="Identificado só para você"></i>{{/if}}
+          </span>
+          <span class="tr-nome-celula"><span class="tr-item-nome tr-tier--{{tier}}">{{nome}}</span>{{{selos}}}</span>
+          <span class="tr-item-qtd">{{qtd}}</span>
+          <span class="tr-item-preco">{{preco}}</span>
+          <button type="button" class="tr-inspecionar {{#if inspecionado}}ativo{{/if}}" data-tooltip="Ver o item" aria-label="Ver {{nome}}"><i class="fa-solid fa-magnifying-glass"></i></button>
+        </li>
+        {{/if}}
+        {{else}}
+        <li class="tr-vazio">{{vendedor.vazio}}</li>
+        {{/each}}
+      </ol>
+    </section>
+
+  </div>
+
+  <footer class="tr-rodape">
+    {{!-- Esquerda: as condições do vendedor e a exibição; centro: barganha; direita: o negócio --}}
+    <div class="tr-rodape-esq">
+      <dl class="tr-condicoes">
+        <div><dt>Ao comprar</dt><dd class="tr-cond--{{ajuste.tipo}}">{{ajuste.rotulo}}</dd></div>
+        <div><dt>Ao vender</dt><dd>{{#if aceitaVenda}}{{precoVenda}}% do valor{{#if temRiquezas}} <small>· riquezas {{precoRiqueza}}%</small>{{/if}}{{else}}<small>não compra itens</small>{{/if}}</dd></div>
+      </dl>
+      <span class="tr-exibicao" role="group" aria-label="Exibição">
+        <span class="tr-vistas">
+          <button type="button" class="tr-filtro {{#unless grade}}ativo{{/unless}}" data-vista="lista" data-tooltip="Lista" aria-label="Lista" aria-pressed="{{#if grade}}false{{else}}true{{/if}}"><i class="fa-solid fa-list"></i></button><button type="button" class="tr-filtro {{#if grade}}ativo{{/if}}" data-vista="grade" data-tooltip="Grade" aria-label="Grade" aria-pressed="{{#if grade}}true{{else}}false{{/if}}"><i class="fa-solid fa-grid-2"></i></button>
+        </span>
+      </span>
+    </div>
+    <div class="tr-rodape-meio">
+      <div class="tr-barganha" role="radiogroup" aria-label="Barganha">
+        <span><i class="fa-solid fa-scale-balanced"></i> Barganha</span>
+        {{#each barganha}}<button type="button" class="tr-barganha-op {{#if ativo}}ativo{{/if}}" data-barganha="{{valor}}" role="radio" aria-checked="{{#if ativo}}true{{else}}false{{/if}}">{{rotulo}}</button>{{/each}}
+        <label class="tr-barganha-op tr-barganha-outro {{#if barganhaOutro.ativo}}ativo{{/if}}"><input type="number" step="1" placeholder="Outro" value="{{barganhaOutro.valor}}" data-barganha-outro aria-label="Barganha personalizada">%</label>
+        <button type="button" class="tr-barganha-op tr-barganha-separar {{#if barganhaSeparada}}ativo{{/if}}" data-barganha-separar aria-pressed="{{#if barganhaSeparada}}true{{else}}false{{/if}}" data-tooltip="{{#if barganhaSeparada}}Usar a mesma barganha na compra e na venda{{else}}Separar a barganha da compra e da venda{{/if}}" aria-label="Separar compra e venda"><i class="fa-solid {{#if barganhaSeparada}}fa-link-slash{{else}}fa-link{{/if}}"></i></button>
+        {{#if barganhaSeparada}}<label class="tr-barganha-op tr-barganha-outro tr-barganha-venda ativo" data-tooltip="Barganha só na venda (o que o personagem vende)"><span class="tr-barganha-venda-conteudo">Venda <input type="number" step="1" placeholder="0" value="{{barganhaVenda}}" data-barganha-venda aria-label="Barganha na venda">%</span></label>{{/if}}
+        {{#if mestre}}<button type="button" class="tr-barganha-op tr-rolar-vontade" data-rolar-vontade data-tooltip="Rolar a Vontade de {{vendedor.nome}}"><i class="fa-solid fa-dice-d20"></i> Vontade</button>{{/if}}
+      </div>
+    </div>
+    <div class="tr-rodape-dir">
+    <div class="tr-saldo tr-saldo--{{saldo.tipo}}">
+      {{#if saldo.texto}}<span>{{saldo.rotulo}}</span> <b>{{saldo.texto}}</b>{{/if}}
+      {{#if motivo}}<small class="tr-motivo"><i class="fa-solid fa-circle-exclamation"></i> {{motivo}}</small>{{/if}}
+    </div>
+    <button type="button" class="t20g-btn t20g-btn--fantasma" data-acao="limpar" {{#unless temLinhas}}disabled{{/unless}}><i class="fa-solid fa-xmark"></i> Limpar</button>
+    <button type="button" class="t20g-btn t20g-btn--primario" data-acao="fechar" {{#unless pode}}disabled{{/unless}}>
+      {{#if ocupado}}<i class="fa-solid fa-spinner fa-spin"></i> Negociando…{{else}}<i class="fa-solid fa-handshake"></i> Fechar negócio{{/if}}
+    </button>
+    </div>
+  </footer>
+</div>

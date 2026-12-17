@@ -17,9 +17,10 @@ import { AprimorarApplication } from './aprimorar-app.js';
 import { ConstrucaoApplication } from './construcao-app.js';
 import { agitarLamparina } from './lamparina.mjs';
 import { ehV14 } from './versao.mjs';
+import { grupoDoAtor, itensDoGrupo, chaveDoItem, tirarDoGrupo, devolverAoGrupo, motivoDoGrupo, PREFIXO_GRUPO } from './estoque-grupo.mjs';
 import {
   configMercador, lojaAberta, itensDoEstoque, itemIlimitado, noCatalogo, pedirAoMercador, caixaEmCobre,
-  mercadoresDisponiveis, qtdEmEstoque, precoDaPeca, origemDaPeca,
+  mercadoresDisponiveis, qtdEmEstoque, precoDaPeca, origemDaPeca, ehVendedor,
 } from './mercador.mjs';
 
 /* ── Mapa de tipos para labels legíveis ─────── */
@@ -99,7 +100,7 @@ function typeKey(type) {
 }
 
 /** Preço (em TP) de um pergaminho/poção-base para `custoPM` PM investidos. */
-function spellConsumablePrice(custoPM) {
+export function spellConsumablePrice(custoPM) {
   return 30 * Math.max(1, Number(custoPM) || 0) ** 2;
 }
 
@@ -173,7 +174,7 @@ function describeAprimoramentosHtml(tempItem, configuration) {
  * causar ao ser usada. `sourceDoc` continua sendo a magia original, usada
  * para nome/UUID.
  */
-function buildSpellConsumableData(sourceDoc, {
+export function buildSpellConsumableData(sourceDoc, {
   forma, pm, qty, contentDoc = null, resolvedEffects = null, aprimoramentosHtml = '', configSignature = '',
 }) {
   const doc = contentDoc ?? sourceDoc;
@@ -394,8 +395,21 @@ function calculateCartTotals(items, percent = 100) {
 /* ── Helpers de moeda ───────────────────────── */
 
 /** Converte (TO, TP, TC) → inteiro em cobre (base 1). */
-export function toCobre(to = 0, tp = 0, tc = 0) {
-  return Math.round((to * 100) + (tp * 10) + tc);
+export function toCobre(to = 0, tp = 0, tc = 0, tl = 0) {
+  return Math.round(((Number(tl) || 0) * 1000) + (to * 100) + (tp * 10) + tc);
+}
+
+/**
+ * Tibar de platina (1 TL = 10 TO): se ouro, prata e cobre não pagam
+ * `costCopper`, troca por ouro só as platinas que faltam. Devolve uma
+ * carteira nova, sempre com `tl`.
+ */
+function quebrarPlatina(wealth, costCopper) {
+  const tl = Number(wealth.tl) || 0;
+  const falta = costCopper - toCobre(wealth.to, wealth.tp, wealth.tc);
+  if (falta <= 0 || tl <= 0) return { ...wealth, tl };
+  const n = Math.min(tl, Math.ceil(falta / 1000));
+  return { ...wealth, tl: tl - n, to: (Number(wealth.to) || 0) + n * 10 };
 }
 
 /** Converte inteiro de cobre de volta para (TO, TP, TC). */
@@ -443,9 +457,11 @@ export function distribuirMoedasRealista(valorCobre, transacaoCobre) {
  * Pré-condição: o chamador já validou saldo suficiente.
  */
 export function debitarCarteira(wealth, costCopper) {
+  wealth = quebrarPlatina(wealth, costCopper);
+  const tl = wealth.tl;
   if (!trocoRealistaAtivo()) {
     const r = fromCobre(toCobre(wealth.to, wealth.tp, wealth.tc) - costCopper);
-    return { ...r, troco: null, pago: null };
+    return { ...r, tl, troco: null, pago: null };
   }
 
   const { to, tp, tc } = wealth;
@@ -499,6 +515,7 @@ export function debitarCarteira(wealth, costCopper) {
 
   const troco = distribuirMoedasRealista(melhor.trocoCobre, costCopper);
   return {
+    tl,
     to: to - melhor.usaTo + troco.to,
     tp: tp - melhor.usaTp + troco.tp,
     tc: tc - melhor.usaTc + troco.tc,
@@ -516,11 +533,12 @@ export function linhaPagamento(pago) {
 
 /** Credita um ganho (venda) na carteira, em espécie no modo realista. */
 export function creditarCarteira(wealth, ganhoCobre) {
+  const tl = Number(wealth.tl) || 0;
   if (!trocoRealistaAtivo()) {
-    return fromCobre(toCobre(wealth.to, wealth.tp, wealth.tc) + ganhoCobre);
+    return { ...fromCobre(toCobre(wealth.to, wealth.tp, wealth.tc) + ganhoCobre), tl };
   }
   const pago = distribuirMoedasRealista(ganhoCobre, ganhoCobre);
-  return { to: wealth.to + pago.to, tp: wealth.tp + pago.tp, tc: wealth.tc + pago.tc };
+  return { tl, to: wealth.to + pago.to, tp: wealth.tp + pago.tp, tc: wealth.tc + pago.tc };
 }
 
 /* ── Cartões de chat (visual premium) ───────────────────────────
@@ -570,6 +588,72 @@ export function atorUsaPlatina(actor) {
 /** Linha rótulo/valor do corpo do cartão. */
 export function linhaCartao(rotulo, valorHtml) {
   return `<div class="t20l-row"><span>${rotulo}</span><div>${valorHtml}</div></div>`;
+}
+
+/**
+ * Dois itens só empilham se forem ambos identificados, ou ambos não
+ * identificados (T20 Hayd Itens) com o mesmo item por trás: duas "Poção não
+ * identificada" diferentes têm o mesmo nome e não podem virar uma pilha só.
+ */
+/** O item tem melhorias, encantos ou material (loja ou T20 Hayd Itens)? */
+export function temAprimoramentos(d) {
+  const f = d?.flags ?? {};
+  const i = f['t20-hayd-itens'] ?? {};
+  return !!(f[MODULE_ID]?.aprimoramentos || i.melhorias?.length || i.encantos?.length || i.materiais?.length);
+}
+
+/**
+ * Riqueza (gema, joia, obra de arte...): só serve para vender e é vendida
+ * pelo valor total, sem o desconto de revenda. Vale a marca do gerador de
+ * tesouros do T20 Hayd GMTools ou a etiqueta [Riqueza] na descrição (o
+ * Mestre pode escrevê-la à mão). O tipo "Tesouro" sozinho não basta: o
+ * sistema grava muito item comum (ábaco, espelho...) como tesouro.
+ */
+export function ehRiqueza(item) {
+  if (item?.flags?.['t20-hayd-gmtools']?.riqueza) return true;
+  return /\[\s*riqueza\s*\]/i.test(String(item?.system?.description?.value ?? ''));
+}
+
+export function mesmoSegredo(a, b) {
+  const ga = a?.flags?.['t20-hayd-itens']?.naoIdentificado;
+  const gb = b?.flags?.['t20-hayd-itens']?.naoIdentificado;
+  if (!ga && !gb) return true;
+  return !!ga && !!gb && ga.nome === gb.nome;
+}
+
+/**
+ * Põe `qty` unidades de uma peça (`itemData`, dados crus do item) no
+ * inventário de `actor`, empilhando com um item igual que ele já tenha.
+ * `origemUuid` é a fonte original (compêndio), também quando a peça vem
+ * da prateleira de um mercador.
+ */
+export async function entregarItem(actor, itemData, origemUuid, qty, preco = 0) {
+  const existing = actor.items.find(i => {
+    // Item aprimorado não empilha com nada: cada um tem as suas melhorias.
+    if (temAprimoramentos(i) || temAprimoramentos(itemData)) return false;
+    if (!mesmoSegredo(i, itemData)) return false;
+    const flag = i.getFlag(MODULE_ID, 'sourceUuid');
+    return flag === origemUuid || i.name === itemData.name;
+  });
+
+  if (existing && existing.system?.qtd !== undefined) {
+    await existing.update({ 'system.qtd': (existing.system.qtd ?? 0) + qty });
+    return;
+  }
+  const dados = foundry.utils.deepClone(itemData);
+  delete dados._id;
+  dados.system.qtd = qty;
+  // Peça da prateleira sem preço próprio leva o preço de tabela que se pagou.
+  if (!(Number(dados.system.preco) > 0) && preco > 0) dados.system.preco = preco;
+  // Marcas de prateleira não viajam com a peça.
+  if (dados.flags?.[MODULE_ID]) {
+    delete dados.flags[MODULE_ID].ilimitado;
+    delete dados.flags[MODULE_ID].reposicao;
+    delete dados.flags[MODULE_ID].precoProprio;
+    delete dados.flags[MODULE_ID].abastecido;
+  }
+  foundry.utils.setProperty(dados, `flags.${MODULE_ID}.sourceUuid`, origemUuid);
+  await actor.createEmbeddedDocuments('Item', [dados]);
 }
 
 /** Retorna texto legível para um preço em prata (TP). */
@@ -796,6 +880,8 @@ export class ShopApplication extends Application {
     this._sortBy     = 'name';
     this._mode       = 'buy';
     this._sellPercent = 50;
+    /** Modo vender: do inventário do personagem ou do estoque do grupo. */
+    this._vendaDoGrupo = false;
     this._buyPercent = 100;
     this._affordableOnly = true;
     this._hideSpells = false;
@@ -825,7 +911,7 @@ export class ShopApplication extends Application {
     this._mercadorId = null;
     this._hooksMercador = [];
     const mercadorInicial = options.mercadorId
-      ?? (this._lojaGeralLiberada() ? null : mercadoresDisponiveis()[0]?.ator.id);
+      ?? (this._lojaGeralLiberada() ? null : mercadoresDisponiveis().find(m => !ehVendedor(m.ator))?.ator.id);
     if (mercadorInicial) this._escolherMercador(mercadorInicial);
 
     this._actorUpdateHook = Hooks.on('updateActor', (updatedActor, data) => {
@@ -933,6 +1019,8 @@ export class ShopApplication extends Application {
       totalItems,
       mode       : this._mode,
       sellPercent: this._sellPercent,
+      grupoNome: grupoDoAtor(this.actor)?.nome ?? '',
+      vendaDoGrupo: this._vendaDoGrupo && !!grupoDoAtor(this.actor),
       buyPercent : this._buyPercent,
       affordableOnly: this._affordableOnly,
       hideSpells : this._hideSpells,
@@ -988,7 +1076,7 @@ export class ShopApplication extends Application {
       this._mode, this._search, this._typeFilter, this._sortBy,
       this._hideSpells, this._affordableOnly, this._buyPercent, this._sellPercent,
       this._filterMatch, Array.from(this._filterTags).sort(), this._modoConstrucao, this._soMinhasMagias,
-      this._mercadorId,
+      this._mercadorId, this._vendaDoGrupo,
     ]);
   }
 
@@ -998,7 +1086,7 @@ export class ShopApplication extends Application {
    */
   _listaVisivel() {
     const wealth = this._wealthInfo();
-    const totalCopper = toCobre(wealth.to, wealth.tp, wealth.tc);
+    const totalCopper = toCobre(wealth.to, wealth.tp, wealth.tc, wealth.tl);
 
     if (this._mode === 'sell') {
       const filtered = this._applyFilters(this._getSellItems());
@@ -1135,16 +1223,20 @@ export class ShopApplication extends Application {
     // classes e raças ficam de fora (na compra o filtro de preço > 0 já
     // os exclui naturalmente).
     const VENDAVEIS = new Set(['arma', 'equipamento', 'consumivel', 'tesouro']);
-    return this.actor.items.filter(item => VENDAVEIS.has(item.type)).map(item => {
+    // Do estoque do grupo (Ficha do Grupo do GMTools) ou do personagem.
+    const grupo = this._vendaDoGrupo ? grupoDoAtor(this.actor) : null;
+    const fonte = grupo ? itensDoGrupo(grupo, this.actor) : this.actor.items;
+    return fonte.filter(item => VENDAVEIS.has(item.type)).map(item => {
       const preco = Number(item.system?.preco) || 0;
       const qtd = Number(item.system?.qtd) || 1;
       const espacosBase = Number(item.system?.espacos) || 0;
       const espacos = espacosBase * qtd;
-      const sellPrice = preco * qtd * percent;
+      // Riqueza: valor total, qualquer que seja a porcentagem de venda.
+      const sellPrice = preco * qtd * (ehRiqueza(item) ? 1 : percent);
   const filterTags = buildFilterTags(item);
       return {
-        itemId     : item.id,
-        uuid       : item.uuid,
+        itemId     : chaveDoItem(item),
+        uuid       : item._chaveGrupo ? '' : item.uuid,
         name       : item.name,
         img        : item.img ?? 'icons/svg/item-bag.svg',
         type       : item.type,
@@ -1684,7 +1776,7 @@ export class ShopApplication extends Application {
     const tp = Number(d.tp) || 0;
     const tc = Number(d.tc) || 0;
     const tl = Number(d.tl) || 0;
-    const totalSilver = (to * 10) + tp + (tc * 0.1);
+    const totalSilver = (tl * 100) + (to * 10) + tp + (tc * 0.1);
     return { to, tp, tc, tl, totalSilver: parseFloat(totalSilver.toFixed(2)) };
   }
 
@@ -1694,25 +1786,7 @@ export class ShopApplication extends Application {
    * (compêndio), também quando a peça vem da prateleira de um mercador.
    */
   async _entregarItem(sourceDoc, origemUuid, qty, preco = 0) {
-    const existing = this.actor.items.find(i => {
-      if (i.getFlag(MODULE_ID, 'aprimoramentos')) return false; // item aprimorado não empilha
-      const flag = i.getFlag(MODULE_ID, 'sourceUuid');
-      return flag === origemUuid || i.name === sourceDoc.name;
-    });
-
-    if (existing && existing.system?.qtd !== undefined) {
-      await existing.update({ 'system.qtd': (existing.system.qtd ?? 0) + qty });
-      return;
-    }
-    const itemData = sourceDoc.toObject();
-    delete itemData._id;
-    itemData.system.qtd = qty;
-    // Peça da prateleira sem preço próprio leva o preço de tabela que se pagou.
-    if (!(Number(itemData.system.preco) > 0) && preco > 0) itemData.system.preco = preco;
-    // Marcas de prateleira não viajam com a peça.
-    if (itemData.flags?.[MODULE_ID]) delete itemData.flags[MODULE_ID].ilimitado;
-    foundry.utils.setProperty(itemData, `flags.${MODULE_ID}.sourceUuid`, origemUuid);
-    await this.actor.createEmbeddedDocuments('Item', [itemData]);
+    return entregarItem(this.actor, sourceDoc.toObject(), origemUuid, qty, preco);
   }
 
   /* ── Compra ──────────────────────────────────── */
@@ -1736,7 +1810,7 @@ export class ShopApplication extends Application {
     }
 
     const wealth      = this._wealthInfo();
-    const totalCopper = toCobre(wealth.to, wealth.tp, wealth.tc);
+    const totalCopper = toCobre(wealth.to, wealth.tp, wealth.tc, wealth.tl);
     const fatorPreco  = this._buyPercent / 100;
     const costCopper  = Math.round(shopItem.preco * qty * fatorPreco * 10);
 
@@ -1747,7 +1821,7 @@ export class ShopApplication extends Application {
     }
 
     // Calcula novo saldo (troco realista quando ativado)
-    const { to: newTo, tp: newTp, tc: newTc, troco, pago } = debitarCarteira(wealth, costCopper);
+    const { to: newTo, tp: newTp, tc: newTc, tl: newTl, troco, pago } = debitarCarteira(wealth, costCopper);
 
     // Busca documento original para copiar dados
     let sourceDoc;
@@ -1769,6 +1843,7 @@ export class ShopApplication extends Application {
       'system.dinheiro.to': newTo,
       'system.dinheiro.tp': newTp,
       'system.dinheiro.tc': newTc,
+      'system.dinheiro.tl': newTl,
     }, { t20lojaInterno: true });
 
     const messageContent = cartaoLoja({
@@ -1782,7 +1857,7 @@ export class ShopApplication extends Application {
         ${linhaCartao('Preço', `<b>${precoDisplay(shopItem.preco * fatorPreco)}</b>${qty > 1 ? ` <small>cada</small>` : ''}`)}
         ${linhaPagamento(pago)}
         ${troco ? linhaCartao('Troco', moedasChips(troco)) : ''}`,
-      saldo: { tl: wealth.tl, to: newTo, tp: newTp, tc: newTc },
+      saldo: { tl: newTl, to: newTo, tp: newTp, tc: newTc },
       mostrarTl: atorUsaPlatina(this.actor)
     });
 
@@ -1816,7 +1891,7 @@ export class ShopApplication extends Application {
     const costCopper = Math.round(unitPrice * qty * fatorPreco * 10);
 
     const wealth = this._wealthInfo();
-    const totalCopper = toCobre(wealth.to, wealth.tp, wealth.tc);
+    const totalCopper = toCobre(wealth.to, wealth.tp, wealth.tc, wealth.tl);
 
     if (totalCopper < costCopper) {
       return ui.notifications.warn(
@@ -1824,7 +1899,7 @@ export class ShopApplication extends Application {
       );
     }
 
-    const { to: newTo, tp: newTp, tc: newTc, troco, pago } = debitarCarteira(wealth, costCopper);
+    const { to: newTo, tp: newTp, tc: newTc, tl: newTl, troco, pago } = debitarCarteira(wealth, costCopper);
 
     // Magia vem do catálogo (sem estoque): o mercador só recebe o pagamento.
     if (!(await this._negociarCompra([], costCopper))) return;
@@ -1848,6 +1923,7 @@ export class ShopApplication extends Application {
       'system.dinheiro.to': newTo,
       'system.dinheiro.tp': newTp,
       'system.dinheiro.tc': newTc,
+      'system.dinheiro.tl': newTl,
     }, { t20lojaInterno: true });
 
     const messageContent = cartaoLoja({
@@ -1862,7 +1938,7 @@ export class ShopApplication extends Application {
         ${linhaCartao('Preço', `<b>${precoDisplay(unitPrice * fatorPreco)}</b>${qty > 1 ? ` <small>cada</small>` : ''}`)}
         ${linhaPagamento(pago)}
         ${troco ? linhaCartao('Troco', moedasChips(troco)) : ''}`,
-      saldo: { tl: wealth.tl, to: newTo, tp: newTp, tc: newTc },
+      saldo: { tl: newTl, to: newTo, tp: newTp, tc: newTc },
       mostrarTl: atorUsaPlatina(this.actor)
     });
 
@@ -1878,12 +1954,28 @@ export class ShopApplication extends Application {
   }
 
   async _sellItem(itemId) {
-    const item = this.actor.items.get(itemId);
-    if (!item) return ui.notifications.error('Item não encontrado no inventário.');
+    // Do estoque do grupo: o item sai de lá (pelo Mestre) e o dinheiro vem
+    // para o personagem.
+    const doGrupo = String(itemId).startsWith(PREFIXO_GRUPO);
+    const grupo = doGrupo ? grupoDoAtor(this.actor) : null;
+    const item = doGrupo
+      ? itensDoGrupo(grupo, this.actor).find(i => chaveDoItem(i) === itemId)
+      : this.actor.items.get(itemId);
+    if (!item) return ui.notifications.error(doGrupo ? 'O item não está mais no estoque do grupo.' : 'Item não encontrado no inventário.');
+    let tirado = null;
+    const tirarDoEstoque = async () => {
+      if (!doGrupo) return true;
+      const t = await tirarDoGrupo(grupo.folderId, item.id, sellQty);
+      if (!t?.ok) { ui.notifications.warn(motivoDoGrupo(t?.reason)); return false; }
+      tirado = t;
+      return true;
+    };
 
     const preco = Number(item.system?.preco) || 0;
     const qtd = Number(item.system?.qtd) || 1;
-    const percent = this._sellPercent / 100;
+    // Riqueza: valor total, qualquer que seja a porcentagem de venda.
+    const riqueza = ehRiqueza(item);
+    const percent = riqueza ? 1 : this._sellPercent / 100;
 
     let sellQty = qtd;
     if (qtd > 1) {
@@ -1902,7 +1994,7 @@ export class ShopApplication extends Application {
 
     const wealth = this._wealthInfo();
     // Modo realista: recebe as moedas em espécie, sem normalizar a carteira
-    const { to: newTo, tp: newTp, tc: newTc } = creditarCarteira(wealth, sellCopper);
+    const { to: newTo, tp: newTp, tc: newTc, tl: newTl } = creditarCarteira(wealth, sellCopper);
 
     // O mercador paga do caixa dele e põe a peça na prateleira.
     const mercador = this.mercador;
@@ -1916,21 +2008,25 @@ export class ShopApplication extends Application {
       const itemData = item.toObject();
       itemData.system.qtd = sellQty;
       foundry.utils.setProperty(itemData, `flags.${MODULE_ID}.sourceUuid`,
-        item.getFlag(MODULE_ID, 'sourceUuid') ?? item._stats?.compendiumSource ?? item.uuid);
+        item.getFlag(MODULE_ID, 'sourceUuid') ?? item._stats?.compendiumSource ?? (doGrupo ? null : item.uuid));
+      if (!(await tirarDoEstoque())) return;
       const r = await pedirAoMercador('comprar', { mercadorId: mercador.id, itemData, cobre: sellCopper });
-      if (!r.ok) return ui.notifications.warn(r.erro);
-    }
+      if (!r.ok) {
+        if (tirado) await devolverAoGrupo(grupo.folderId, tirado.item, sellQty);
+        return ui.notifications.warn(r.erro);
+      }
+    } else if (!(await tirarDoEstoque())) return;
 
-    if (sellQty >= qtd) {
-      await item.delete();
-    } else {
-      await item.update({ 'system.qtd': qtd - sellQty });
+    if (!doGrupo) {
+      if (sellQty >= qtd) await item.delete();
+      else await item.update({ 'system.qtd': qtd - sellQty });
     }
 
     await this.actor.update({
       'system.dinheiro.to': newTo,
       'system.dinheiro.tp': newTp,
       'system.dinheiro.tc': newTc,
+      'system.dinheiro.tl': newTl,
     }, { t20lojaInterno: true });
 
     const recebidoMoedas = trocoRealistaAtivo()
@@ -1938,14 +2034,14 @@ export class ShopApplication extends Application {
       : null;
     const messageContent = cartaoLoja({
       icone: 'fa-hand-holding-usd',
-      titulo: `vendeu${this.mercador ? ` para ${this.mercador.name}` : ''} (${Math.round(percent * 100)}% do valor)`,
+      titulo: `vendeu${this.mercador ? ` para ${this.mercador.name}` : ''} (${Math.round(percent * 100)}% do valor${riqueza ? ', riqueza' : ''})`,
       ator: this.actor.name,
       corpo: `
-        <div class="t20l-item"><img src="${item.img}" alt="" />${item.name}${sellQty > 1 ? ` <em>×${sellQty}</em>` : ''}</div>
+        <div class="t20l-item"><img src="${item.img}" alt="" />${item.name}${doGrupo ? ' (do grupo)' : ''}${sellQty > 1 ? ` <em>×${sellQty}</em>` : ''}</div>
         ${linhaCartao('Recebido', recebidoMoedas
           ? moedasChips(recebidoMoedas)
           : `<b>${precoDisplay(preco * sellQty * percent)}</b>`)}`,
-      saldo: { tl: wealth.tl, to: newTo, tp: newTp, tc: newTc },
+      saldo: { tl: newTl, to: newTo, tp: newTp, tc: newTc },
       mostrarTl: atorUsaPlatina(this.actor)
     });
 
@@ -2059,7 +2155,7 @@ export class ShopApplication extends Application {
   const totalCostCopper = Math.max(0, (unitCostCopper * qty) - Math.round(materialDiscount * 10));
 
     const wealth = this._wealthInfo();
-    const totalCopper = toCobre(wealth.to, wealth.tp, wealth.tc);
+    const totalCopper = toCobre(wealth.to, wealth.tp, wealth.tc, wealth.tl);
   const costCopper = totalCostCopper;
 
     if (totalCopper < costCopper) {
@@ -2068,7 +2164,7 @@ export class ShopApplication extends Application {
       );
     }
 
-    const { to: newTo, tp: newTp, tc: newTc, troco, pago } = debitarCarteira(wealth, costCopper);
+    const { to: newTo, tp: newTp, tc: newTc, tl: newTl, troco, pago } = debitarCarteira(wealth, costCopper);
 
     let sourceDoc;
     try {
@@ -2098,6 +2194,7 @@ export class ShopApplication extends Application {
       'system.dinheiro.to': newTo,
       'system.dinheiro.tp': newTp,
       'system.dinheiro.tc': newTc,
+      'system.dinheiro.tl': newTl,
     }, { t20lojaInterno: true });
 
     const descontoCobre = Math.round(materialDiscount * 10);
@@ -2114,7 +2211,7 @@ export class ShopApplication extends Application {
         ${linhaCartao('Total pago', `<b>${formatCraftCost(totalCostCopper)}</b>`)}
         ${linhaPagamento(pago)}
         ${troco ? linhaCartao('Troco', moedasChips(troco)) : ''}`,
-      saldo: { tl: wealth.tl, to: newTo, tp: newTp, tc: newTc },
+      saldo: { tl: newTl, to: newTo, tp: newTp, tc: newTc },
       mostrarTl: atorUsaPlatina(this.actor)
     });
 
@@ -2154,7 +2251,7 @@ export class ShopApplication extends Application {
     const totalCostCopper = Math.max(0, (unitCostCopper * qty) - Math.round(materialDiscount * 10));
 
     const wealth = this._wealthInfo();
-    const totalCopper = toCobre(wealth.to, wealth.tp, wealth.tc);
+    const totalCopper = toCobre(wealth.to, wealth.tp, wealth.tc, wealth.tl);
     const costCopper = totalCostCopper;
 
     if (totalCopper < costCopper) {
@@ -2163,7 +2260,7 @@ export class ShopApplication extends Application {
       );
     }
 
-    const { to: newTo, tp: newTp, tc: newTc, troco, pago } = debitarCarteira(wealth, costCopper);
+    const { to: newTo, tp: newTp, tc: newTc, tl: newTl, troco, pago } = debitarCarteira(wealth, costCopper);
 
     // Mesmo dedup por configuração (forma + aprimoramentos) usado na
     // compra — uma poção fabricada empilha com uma idêntica já comprada.
@@ -2183,6 +2280,7 @@ export class ShopApplication extends Application {
       'system.dinheiro.to': newTo,
       'system.dinheiro.tp': newTp,
       'system.dinheiro.tc': newTc,
+      'system.dinheiro.tl': newTl,
     }, { t20lojaInterno: true });
 
     const descontoCobre = Math.round(materialDiscount * 10);
@@ -2200,7 +2298,7 @@ export class ShopApplication extends Application {
         ${linhaCartao('Total pago', `<b>${formatCraftCost(totalCostCopper)}</b>`)}
         ${linhaPagamento(pago)}
         ${troco ? linhaCartao('Troco', moedasChips(troco)) : ''}`,
-      saldo: { tl: wealth.tl, to: newTo, tp: newTp, tc: newTc },
+      saldo: { tl: newTl, to: newTo, tp: newTp, tc: newTc },
       mostrarTl: atorUsaPlatina(this.actor)
     });
 
@@ -2327,6 +2425,12 @@ export class ShopApplication extends Application {
     });
 
     // Ordenação
+    // Modo vender: personagem ou estoque do grupo.
+    html.find('.btn-venda-grupo').on('click', () => {
+      this._vendaDoGrupo = !this._vendaDoGrupo;
+      this.render();
+    });
+
     html.find('.shop-sort').on('change', ev => {
       this._sortBy = ev.currentTarget.value;
       this.render();
@@ -2770,14 +2874,14 @@ class CartApplication extends Application {
 
     const { total } = calculateCartTotals(items, this._discountPercent);
     const wealth = this.shopApp._wealthInfo();
-    const totalCopper = toCobre(wealth.to, wealth.tp, wealth.tc);
+    const totalCopper = toCobre(wealth.to, wealth.tp, wealth.tc, wealth.tl);
     const costCopper = Math.round(total * 10);
 
     if (totalCopper < costCopper) {
       return ui.notifications.warn('Moedas insuficientes para finalizar a compra.');
     }
 
-    const { to: newTo, tp: newTp, tc: newTc, troco, pago } = debitarCarteira(wealth, costCopper);
+    const { to: newTo, tp: newTp, tc: newTc, tl: newTl, troco, pago } = debitarCarteira(wealth, costCopper);
 
     // As fontes são carregadas ANTES do negócio: a última peça da prateleira
     // do mercador deixa de existir assim que ele a entrega.
@@ -2835,6 +2939,7 @@ class CartApplication extends Application {
       'system.dinheiro.to': newTo,
       'system.dinheiro.tp': newTp,
       'system.dinheiro.tc': newTc,
+      'system.dinheiro.tl': newTl,
     }, { t20lojaInterno: true });
 
     if (game.settings.get(MODULE_ID, 'enableChatMessages')) {
@@ -2852,7 +2957,7 @@ class CartApplication extends Application {
           ${linhaCartao('Total', `<b>${precoDisplay(total)}</b>`)}
           ${linhaPagamento(pago)}
           ${troco ? linhaCartao('Troco', moedasChips(troco)) : ''}`,
-        saldo: { tl: wealth.tl, to: newTo, tp: newTp, tc: newTc },
+        saldo: { tl: newTl, to: newTo, tp: newTp, tc: newTc },
         mostrarTl: atorUsaPlatina(this.shopApp.actor)
       });
 

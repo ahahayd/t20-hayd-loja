@@ -32,6 +32,9 @@
     },
     {
       "src": "styles/mercador.css"
+    },
+    {
+      "src": "styles/vendedor.css"
     }
   ],
   "languages": [

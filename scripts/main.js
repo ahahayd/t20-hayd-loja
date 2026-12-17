@@ -7,7 +7,9 @@ import './hayd-ui-base.mjs';
 import { ShopApplication, warmShopItemsCache, invalidateShopItemsCache, moedasChips, cartaoLoja, linhaCartao, atorUsaPlatina } from './shop-app.js';
 import { ShopSettingsApplication } from './settings-app.js';
 import { registrarTipoMercador } from './mercador-app.js';
-import { registrarSocketMercador, mercadorMirado, ehMercador, lojaAberta, mercadoresDisponiveis, COMUNIDADES } from './mercador.mjs';
+import { abrirTroca } from './troca-app.js';
+import { registrarPrecosEmMoedas } from './precos-em-moedas.mjs';
+import { registrarSocketMercador, mercadorMirado, ehMercador, ehVendedor, lojaAberta, mercadoresDisponiveis, COMUNIDADES, isolarEfeitosDoEstoque, limparEfeitosDoEstoque } from './mercador.mjs';
 
 export const MODULE_ID = 't20-hayd-loja';
 
@@ -324,9 +326,16 @@ export function ajustarContrasteLoja(el) {
 /* ─────────────────────────────────────────────
    INIT — Registro de configurações
 ───────────────────────────────────────────── */
+// Efeitos dos itens do estoque não valem para o Comércio (ver mercador.mjs).
+Hooks.once('setup', () => {
+  try { isolarEfeitosDoEstoque(); } catch (err) { console.error(`${MODULE_ID} | Falha ao isolar os efeitos do estoque`, err); }
+});
+Hooks.once('ready', () => { limparEfeitosDoEstoque().catch(() => {}); });
+
 Hooks.once('init', () => {
   console.log(`${MODULE_ID} | Inicializando módulo Tormenta20 Loja`);
   registrarTipoMercador();
+  registrarPrecosEmMoedas();
 
   // Para outros módulos (o T20 Hayd Mobile abre a loja pelo menu e pela ficha
   // dele, sem botão de cabeçalho nem tecla P).
@@ -496,7 +505,7 @@ Hooks.once('init', () => {
   // Campanhas de escassez: jogadores só compram de mercadores (o mestre sempre vê tudo)
   game.settings.register(MODULE_ID, 'lojaGeral', {
     name: 'Loja geral disponível para jogadores',
-    hint: 'Desmarcado, jogadores só compram e vendem com mercadores (atores do tipo Mercador, com estoque e caixa próprios). Bom para campanhas de escassez.',
+    hint: 'Desmarcado, jogadores só compram e vendem com mercadores (atores do tipo Comércio, com estoque e caixa próprios). Bom para campanhas de escassez.',
     scope: 'world',
     config: true,
     type: Boolean,
@@ -598,6 +607,9 @@ function actorParaAtalhoDaLoja() {
 
 /** Abre (ou traz para a frente) a vitrine do ator, no mercador pedido ou na loja geral. */
 function abrirVitrine(actor, mercadorId = null) {
+  // Vendedor negocia na janela de troca, não na vitrine.
+  const vendedor = mercadorId ? game.actors.get(mercadorId) : null;
+  if (ehVendedor(vendedor)) return abrirTroca(actor, vendedor);
   const existing = Object.values(ui.windows).find(
     w => w instanceof ShopApplication && w.actor.id === actor.id
   );
@@ -658,7 +670,7 @@ function escolherLoja(actor, geral, mercadores) {
   const cartoes = [];
   if (geral) cartoes.push(cartao({ id: '', icone: 'fa-store', nome: 'Loja geral', detalhe: 'Catálogo completo, sem limite de estoque' }));
   for (const { ator, naCena, sempreAMostra } of mercadores) {
-    const com = COMUNIDADES[lojaAberta(ator)?.comunidade]?.rotulo;
+    const com = ehVendedor(ator) ? 'Vendedor' : COMUNIDADES[lojaAberta(ator)?.comunidade]?.rotulo;
     const onde = naCena ? '<i class="fa-solid fa-location-dot"></i> Nesta cena' : (sempreAMostra ? 'Sempre à mostra' : 'Fora da cena');
     cartoes.push(cartao({ id: ator.id, img: ator.img, nome: ator.name, detalhe: [onde, com].filter(Boolean).join(' · ') }));
   }
