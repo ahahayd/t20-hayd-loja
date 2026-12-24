@@ -345,6 +345,9 @@ export async function abrirAbastecer(ator) {
   });
   if (!opcoes) return;
   if (!reposicaoValida(opcoes.qtd)) return ui.notifications.warn(`"${opcoes.qtd}" não é uma quantidade nem uma rolagem válida (ex.: 3, 1d4).`);
+  // As opções sem campo na janela (tiposSup, precoMaxSup) continuam valendo depois de abastecer pela janela.
+  const anteriores = ator.getFlag(MODULE_ID, FLAG) ?? {};
+  for (const k of ['tiposSup', 'precoMaxSup', 'basesSup']) if (k in anteriores && !(k in opcoes)) opcoes[k] = anteriores[k];
   await ator.setFlag(MODULE_ID, FLAG, opcoes);
   await executar(ator, opcoes);
 }
@@ -403,6 +406,10 @@ function tiposDosSuperiores(opcoes) {
   const tipos = [];
   if (opcoes.categorias?.includes('arma')) tipos.push('arma');
   if (opcoes.categorias?.includes('equipamento')) tipos.push('armadura', 'escudo', 'esoterico');
+  // `tiposSup` (gravado no ator por script, sem campo na janela): restringe os tipos, ex.: um ferreiro
+  // que faz armas, armaduras e escudos superiores, mas não esotéricos.
+  // Vale mesmo que a categoria dos comuns seja outra (comuns só armas, superiores também armaduras).
+  if (Array.isArray(opcoes.tiposSup) && opcoes.tiposSup.length) return opcoes.tiposSup.filter(t => ['arma', 'armadura', 'escudo', 'esoterico'].includes(t));
   return tipos;
 }
 
@@ -412,10 +419,16 @@ function tiposDosSuperiores(opcoes) {
  * estas também. Não identificado só no que é mágico (tem encanto).
  */
 async function montarSuperiores(ator, opcoes, tipos) {
-  const bases = await basesDosCompendios(opcoes.packs);
+  let bases = await basesDosCompendios(opcoes.packs);
+  // `basesSup` (só por script): nomes das bases que podem vir superiores (o que aquele ferreiro faz).
+  if (Array.isArray(opcoes.basesSup) && opcoes.basesSup.length) {
+    const ok = new Set(opcoes.basesSup.map(normalizar));
+    bases = bases.filter(b => ok.has(normalizar(b.name)));
+  }
   const r = await sortearItens(null, {
     bases, tipos, melhorias: opcoes.nMelhorias.map(Number), patamares: opcoes.patamares,
-    regra: 'livro', quantos: opcoes.quantosSup, precoMax: '',
+    // `precoMaxSup` (também só por script): teto de preço dos superiores sorteados.
+    regra: 'livro', quantos: opcoes.quantosSup, precoMax: opcoes.precoMaxSup ?? '',
   });
   if (r.aviso) ui.notifications.warn(r.aviso);
   if (!r.itens.length) return { dados: [], lentos: [] };
