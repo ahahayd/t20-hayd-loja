@@ -68,6 +68,17 @@ Em *Configurar → Configurações → T20 Hayd Loja → Configurar Fontes da Lo
 
 ---
 
+## Para macros e outros módulos
+
+```js
+const loja = game.modules.get("t20-hayd-loja").api;
+
+loja.abrirLoja(ator);                 // abre a loja para o personagem
+loja.abrirConstrucao(ator);           // abre a loja já em "Planejar construção"
+loja.abrirLojaDoMercador(mercador);   // abre a loja de um Comércio
+loja.ehMercador(ator);                // o ator é um Comércio?
+```
+
 ## ❤️ Apoio e Comissões
 
 Este módulo é totalmente gratuito. Se você gosta de usá-lo e quiser apoiar seu desenvolvimento, qualquer contribuição é muito bem-vinda!

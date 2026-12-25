@@ -346,6 +346,8 @@ Hooks.once('init', () => {
     abrirLojaDoMercador: (mercador) => abrirLojaDoMercador(mercador),
     /** O ator é um Mercador (a loja, não um freguês)? */
     ehMercador: (actor) => ehMercador(actor),
+    /** Abre a loja do ator já com "Planejar construção" ligado. */
+    abrirConstrucao: (actor) => abrirConstrucao(actor),
   };
 
   /* Linhas da tabela da loja: partial usado tanto no render completo quanto
@@ -622,6 +624,23 @@ function abrirVitrine(actor, mercadorId = null) {
   } else {
     new ShopApplication(actor, { mercadorId }).render(true);
   }
+}
+
+/** Abre a vitrine do ator, ou aproveita a que já está aberta, no planejador. */
+async function abrirConstrucao(actor) {
+  let loja = Object.values(ui.windows).find(w => w instanceof ShopApplication && w.actor.id === actor.id);
+  if (!loja) {
+    if (!lojaGeralLiberada() && !mercadoresDisponiveis().some(m => !ehVendedor(m.ator))) {
+      ui.notifications.warn('Nenhum mercador por perto. Nesta campanha o planejador usa a vitrine dos mercadores.');
+      return;
+    }
+    loja = new ShopApplication(actor);
+    // O planejador se encaixa ao lado da loja: ela precisa já estar na tela.
+    await loja._render(true);
+  }
+  loja.bringToTop();
+  if (loja._construcaoApp) loja._construcaoApp.bringToTop();
+  else loja._alternarConstrucao(true);
 }
 
 /** A loja geral está liberada para este usuário? */
