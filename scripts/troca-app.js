@@ -11,6 +11,7 @@
  * mercador.mjs, tudo ou nada): se ele recusar, nada muda.
  */
 
+import { plural } from './plural.mjs';
 import { MODULE_ID, abrirLojaDoMercador } from './main.js';
 import {
   getShopItems, precoDisplay, moedasChips, cartaoLoja, linhaCartao, linhaPagamento,
@@ -71,8 +72,8 @@ export function selosHtml(item) {
   }
   const partes = [];
   if (mat) partes.push(`<span class="hbdg hbdg-mat hbdg-icone" style="${mat.estilo}" aria-label="Material especial: ${esc(mat.nome)}"><i class="fa-solid fa-gem" aria-hidden="true"></i></span>`);
-  if (nM) partes.push(`<span class="hbdg hbdg-mel" aria-label="${nM} melhoria(s)"><i class="fa-solid fa-hammer" aria-hidden="true"></i><span class="n">${nM}</span></span>`);
-  if (nE) partes.push(`<span class="hbdg hbdg-enc" aria-label="${nE} encanto(s)">${ICONE_ENCANTO}<span class="n">${nE}</span></span>`);
+  if (nM) partes.push(`<span class="hbdg hbdg-mel" aria-label="${plural(nM, 'melhoria', 'melhorias')}"><i class="fa-solid fa-hammer" aria-hidden="true"></i><span class="n">${nM}</span></span>`);
+  if (nE) partes.push(`<span class="hbdg hbdg-enc" aria-label="${plural(nE, 'encanto', 'encantos')}">${ICONE_ENCANTO}<span class="n">${nE}</span></span>`);
   if (!partes.length) return '';
   return `<span class="hbdgs t20l-selos" tabindex="0" data-tooltip="${dica.replaceAll('"', '&quot;')}" data-tooltip-class="hbdg-tooltip" data-tooltip-direction="DOWN">${partes.join('')}</span>`;
 }

@@ -75,7 +75,7 @@
 
         {{#if pecas.length}}
         <input type="search" class="t20g-campo mc-filtro" placeholder="Filtrar o estoque…" value="{{filtro}}">
-        {{#if semPreco}}<p class="mc-aviso"><i class="fa-solid fa-triangle-exclamation"></i> {{semPreco}} item(ns) sem preço e fora do catálogo da loja: não aparecem na vitrine até ganharem um preço.</p>{{/if}}
+        {{#if semPreco}}<p class="mc-aviso"><i class="fa-solid fa-triangle-exclamation"></i> Itens sem preço e fora do catálogo da loja: {{semPreco}}. Eles só aparecem na vitrine quando ganharem um preço.</p>{{/if}}
         <ol class="mc-itens">
           {{#each pecas}}
           <li class="mc-item {{#if zerado}}zerado{{/if}} {{#unless preco}}sem-preco{{/unless}}" data-item-id="{{id}}" data-busca="{{busca}}">

@@ -92,7 +92,7 @@
     {{!-- ── Prateleira ── --}}
     <section class="t20g-cf-grupo vd-prateleira">
       <div class="vd-prateleira-topo">
-        <h3 class="t20g-rotulo"><i class="fa-solid fa-boxes-stacked"></i> Prateleira <span class="t20g-cf-dica">— {{estoque.tipos}} item(ns){{#if estoque.esgotados}}, {{estoque.esgotados}} esgotado(s){{/if}}</span></h3>
+        <h3 class="t20g-rotulo"><i class="fa-solid fa-boxes-stacked"></i> Prateleira <span class="t20g-cf-dica">— {{estoque.resumo}}</span></h3>
         <button type="button" class="t20g-btn t20g-btn--fantasma vd-limpar" {{#unless pecas.length}}disabled{{/unless}} data-tooltip="Tira os itens da prateleira. Pergunta antes, e dá para tirar só os que vieram do Abastecer."><i class="fa-solid fa-broom"></i> Limpar</button>
         <button type="button" class="t20g-btn t20g-btn--fantasma vd-variar" {{#unless podeVariar}}disabled{{/unless}} data-tooltip="{{#if podeVariar}}Troca os itens que vieram do Abastecer por um sorteio novo, com as mesmas escolhas da última vez. O que você pôs à mão fica.{{else}}Use Abastecer uma vez: Variar repete as escolhas dele.{{/if}}"><i class="fa-solid fa-shuffle"></i> Variar</button>
         <button type="button" class="t20g-btn t20g-btn--fantasma vd-abastecer" data-tooltip="Põe itens na prateleira de uma vez: de compêndios, de uma tabela aleatória ou magias prontas como poção."><i class="fa-solid fa-dolly"></i> Abastecer</button>
@@ -101,7 +101,7 @@
 
       {{#if pecas.length}}
       <input type="search" class="t20g-campo mc-filtro" placeholder="Filtrar a prateleira…" value="{{filtro}}">
-      {{#if semPreco}}<p class="mc-aviso"><i class="fa-solid fa-triangle-exclamation"></i> {{semPreco}} item(ns) sem preço: os jogadores não os veem até ganharem um preço (abra o item para definir).</p>{{/if}}
+      {{#if semPreco}}<p class="mc-aviso"><i class="fa-solid fa-triangle-exclamation"></i> Itens sem preço: {{semPreco}}. Os jogadores só os veem quando ganharem um preço (abra o item para definir).</p>{{/if}}
       <div class="mc-item vd-cabecalho {{#if comIdentificacao}}vd-com-olho{{/if}}" aria-hidden="true">
         <span></span><span>Item</span><span>Preço (T$)</span><span>Final</span><span>Tem</span><span>Repõe</span><span></span>{{#if comIdentificacao}}<span></span>{{/if}}<span></span><span></span>
       </div>

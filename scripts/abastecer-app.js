@@ -13,6 +13,7 @@
  * (T20 Hayd Itens). As últimas escolhas ficam guardadas no ator.
  */
 
+import { plural } from './plural.mjs';
 import { MODULE_ID } from './main.js';
 import { getShopItems, buildSpellConsumableData, spellConsumablePrice, precoDisplay } from './shop-app.js';
 import { TIPOS_ESTOQUE, mesmaPeca, itemIlimitado, qtdEmEstoque, reposicaoValida } from './mercador.mjs';
@@ -291,7 +292,7 @@ export async function abrirAbastecer(ator) {
           li.hidden = !ok || (!!q && !li.dataset.busca.includes(q));
         }
         const contagem = el.querySelector('.ab-contagem');
-        if (contagem) contagem.textContent = `${passam} magia(s) passam nos filtros.`;
+        if (contagem) contagem.textContent = `${plural(passam, 'magia passa', 'magias passam')} nos filtros.`;
       };
       el.querySelectorAll('[name="circulos"], [name="tiposMagia"], [name="escolas"]').forEach(i => i.addEventListener('change', atualizar));
       el.querySelector('.ab-busca')?.addEventListener('input', atualizar);
@@ -386,8 +387,9 @@ async function executar(ator, opcoes, { variando = false } = {}) {
     if (todos.length) await ator.createEmbeddedDocuments('Item', todos, { keepId: true });
     let sup = s.dados.length;
     if (s.lentos.length) sup += await criarSuperioresLentos(ator, opcoes, s.lentos);
-    const partes = [`${r.novos} item(ns) novo(s)`, `${r.somados} somado(s)`];
-    if (comSup) partes.push(`${sup} superior(es) ou mágico(s)`);
+    const partes = [plural(r.novos, 'item novo', 'itens novos')];
+    if (r.somados) partes.push(plural(r.somados, 'somado', 'somados'));
+    if (comSup) partes.push(plural(sup, 'superior ou mágico', 'superiores ou mágicos'));
     ui.notifications.info(`${ator.name}: ${variando ? 'estoque variado, ' : ''}${partes.join(', ')}.`);
     for (const a of avisos) ui.notifications.warn(a);
   } catch (err) {
@@ -525,14 +527,9 @@ async function dosCompendios({ packs, categorias, diferentes, precoMax }) {
   return { entradas, magicos, unicos, avisos: [] };
 }
 
-/** Documento de um resultado de tabela (v13 usa documentUuid; antes, coleção + id). */
+/** Documento de um resultado de tabela; resultado de texto não tem nenhum. */
 async function docDoResultado(r) {
-  if (r.documentUuid) return fromUuid(r.documentUuid).catch(() => null);
-  const colecao = r.documentCollection, id = r.documentId;
-  if (!colecao || !id) return null;
-  const pack = game.packs.get(colecao);
-  if (pack) return pack.getDocument(id).catch(() => null);
-  return game.collections.get(colecao)?.get(id) ?? null;
+  return r.documentUuid ? fromUuid(r.documentUuid).catch(() => null) : null;
 }
 
 async function doTabela({ tabela, rolagens }) {
@@ -556,7 +553,7 @@ async function doTabela({ tabela, rolagens }) {
       } else ignorados++;
     }
   }
-  const avisos = ignorados ? [`${ignorados} resultado(s) da tabela não eram itens à venda e ficaram de fora.`] : [];
+  const avisos = ignorados ? [`${plural(ignorados, 'resultado da tabela não era item à venda e ficou', 'resultados da tabela não eram itens à venda e ficaram')} de fora.`] : [];
   return { entradas, magicos, unicos, avisos };
 }
 

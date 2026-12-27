@@ -9,6 +9,8 @@
  * quem comprou. A lista de nomes genéricos é a mesma do T20 Hayd Itens.
  */
 
+import { apagarChave, ehV14 } from './versao.mjs';
+
 const ITENS = 't20-hayd-itens';
 const FLAG = 'naoIdentificado';
 const LOJA = 't20-hayd-loja';
@@ -174,15 +176,16 @@ export function mudancasParaRevelar(item) {
   return {
     name: g.nome,
     'system.description.value': g.descricao,
-    [`flags.${ITENS}.-=${FLAG}`]: null,
-    [`flags.${LOJA}.-=${FLAG_IDENTIFICADO_POR}`]: null,
+    ...apagarChave(`flags.${ITENS}.${FLAG}`),
+    ...apagarChave(`flags.${LOJA}.${FLAG_IDENTIFICADO_POR}`),
   };
 }
 
-/** Aplica um objeto de mudanças ("a.b.c": valor, "a.-=b": apaga) em dados crus de item. */
+/** Aplica um objeto de mudanças ("a.b.c": valor; apagar pelo `apagarChave`) em dados crus de item. */
 export function aplicarEmDados(dados, mudancas) {
   for (const [caminho, valor] of Object.entries(mudancas)) {
-    const apagar = caminho.match(/^(.*)\.-=([^.]+)$/);
+    const operador = ehV14() && valor instanceof foundry.data.operators.ForcedDeletion;
+    const apagar = caminho.match(operador ? /^(.*)\.([^.]+)$/ : /^(.*)\.-=([^.]+)$/);
     if (apagar) {
       const pai = foundry.utils.getProperty(dados, apagar[1]);
       if (pai && typeof pai === 'object') delete pai[apagar[2]];

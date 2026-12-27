@@ -26,11 +26,12 @@
  * único updateDocuments tira os botões de todas de uma vez.
  */
 
+import { plural } from './plural.mjs';
 import { MODULE_ID, pisoDaJanela, observarLargura } from './main.js';
 import { ehV14 } from './versao.mjs';
 import {
   debitarCarteira, cartaoLoja, linhaCartao, moedasChips, atorUsaPlatina,
-  linhaPagamento, getChatRecipients, toCobre,
+  linhaPagamento, getChatRecipients, toCobre, temAprimoramentos, mesmoSegredo,
 } from './shop-app.js';
 import { AprimorarApplication, aplicarAprimoramento, detectarExistentes, formatarCusto } from './aprimorar-app.js';
 import {
@@ -1022,7 +1023,7 @@ export class ConstrucaoApplication extends Application {
     const doc = await fromUuid(linha.uuid);
     const quantidade = unidades * linha.pacote;
     const existente = this.actor.items.find(i => {
-      if (i.getFlag(MODULE_ID, 'aprimoramentos')) return false; // item aprimorado não empilha
+      if (temAprimoramentos(i) || !mesmoSegredo(i, doc)) return false;
       return i.getFlag(MODULE_ID, 'sourceUuid') === linha.uuid || i.name === doc.name;
     });
     if (existente && existente.system?.qtd !== undefined) {
@@ -1056,8 +1057,8 @@ export class ConstrucaoApplication extends Application {
     const prontas = resultados.reduce((soma, r) => soma + r.prontas, 0);
     const faltam = resultados.reduce((soma, r) => soma + Math.max(0, r.faltam), 0);
     ui.notifications.info(faltam
-      ? `Construção concluída: ${prontas} pronto(s), ${faltam} craft(s) com falha.`
-      : `Construção concluída: ${prontas} pronto(s).`);
+      ? `Construção concluída: ${plural(prontas, 'item pronto', 'itens prontos')}, ${plural(faltam, 'falhou', 'falharam')}.`
+      : `Construção concluída: ${plural(prontas, 'item pronto', 'itens prontos')}.`);
 
     this.shopApp.render();
     this.render();

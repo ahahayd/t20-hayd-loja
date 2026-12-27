@@ -7,5 +7,15 @@
  * Foundry, então isto também separa o formato de dados do sistema.
  */
 export function ehV14() {
-  return (game.release?.generation ?? 13) >= 14;
+  return (globalThis.game?.release?.generation ?? 13) >= 14;
+}
+
+/**
+ * Apaga uma chave num update: `doc.update(apagarChave('flags.mod.x'))`.
+ * v14: operador ForcedDeletion. v13: a sintaxe antiga `flags.mod.-=x: null`.
+ */
+export function apagarChave(caminho) {
+  if (ehV14()) return { [caminho]: new foundry.data.operators.ForcedDeletion() };
+  const i = caminho.lastIndexOf('.');
+  return { [`${caminho.slice(0, i)}.-=${caminho.slice(i + 1)}`]: null };
 }

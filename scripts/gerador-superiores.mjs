@@ -24,6 +24,7 @@
  * chance, inclusive de outros livros e homebrew, com as mesmas regras.
  */
 
+import { plural } from './plural.mjs';
 import { carregarCatalogo, aplicarAprimoramento, dadosAprimorados } from './aprimorar-app.js';
 
 /* ─────────────────────────────────────────────
@@ -320,7 +321,7 @@ export async function sortearItens(catalogoLoja, op) {
     });
   }
   const aviso = itens.length < op.quantos
-    ? `Só deu para sortear ${itens.length} de ${op.quantos} item(ns) com essas escolhas${op.precoMax !== '' ? ' e esse preço máximo' : ''}.`
+    ? `Só deu para sortear ${itens.length} de ${plural(op.quantos, 'item', 'itens')} com essas escolhas${op.precoMax !== '' ? ' e esse preço máximo' : ''}.`
     : null;
   return { itens, aviso };
 }

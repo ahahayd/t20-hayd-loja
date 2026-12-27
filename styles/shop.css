@@ -95,6 +95,24 @@ ul.currency li.t20-loja-atalho > a:focus-visible {
   padding: 2px 8px;
   line-height: 1.4;
 }
+.shop-wealth-bar .btn-open-cart { position: relative; }
+/* Unidades no carrinho */
+.shop-carrinho-n {
+  display: inline-block;
+  min-width: 1.5em;
+  margin-left: 4px;
+  padding: 0 0.35em;
+  border-radius: 1em;
+  background: #9b1c1c;
+  color: #fff;
+  font-size: 0.8em;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: center;
+  text-shadow: none;
+  font-variant-numeric: tabular-nums;
+}
+.shop-carrinho-n[hidden] { display: none; }
 .wealth-label { font-size: 0.9em; }
 .wealth-coin {
   display: inline-flex;
@@ -1244,6 +1262,33 @@ ul.currency li.t20-loja-atalho > a:focus-visible {
 .t20-loja-construcao.hayd-ui .cons-tabela td > input[type="number"] { width: 48px; }
 .t20-loja-construcao.hayd-ui .cons-tabela .cons-par select { width: auto; }
 .cons-tabela .cons-par > div { flex-wrap: nowrap; }
+
+/* Janela estreita: cada categoria vira um cartão, com o nome dos campos */
+.t20l-estreito .cons-tabela,
+.t20l-estreito .cons-tabela tbody { display: block; }
+.t20l-estreito .cons-tabela thead { display: none; }
+.t20l-estreito .cons-tabela tbody tr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 58px 84px;
+  gap: var(--t20g-e1) var(--t20g-e2);
+  padding: var(--t20g-e3) 0;
+}
+.t20l-estreito .cons-tabela tbody th { grid-column: 1 / -1; padding: 0; font-weight: 700; color: var(--t20g-ink); }
+.t20-loja-construcao .t20l-estreito .cons-tabela td,
+.t20-loja-construcao.t20l-estreito .cons-tabela td { display: block; padding: 0; border: 0; background: none; }
+.t20l-estreito .cons-tabela td::before {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 11px;
+  color: var(--t20g-ink-3);
+}
+.t20l-estreito .cons-tabela td:nth-of-type(1)::before { content: "Teste"; }
+.t20l-estreito .cons-tabela td:nth-of-type(2)::before { content: "CD"; }
+.t20l-estreito .cons-tabela td:nth-of-type(3)::before { content: "Fração"; }
+.t20l-estreito .cons-tabela td:nth-of-type(4)::before { content: "Tempo"; }
+.t20l-estreito .cons-tabela td:nth-of-type(4) { grid-column: 1 / -1; }
+.t20-loja-construcao.hayd-ui .t20l-estreito .cons-tabela td > input[type="number"],
+.t20-loja-construcao.hayd-ui.t20l-estreito .cons-tabela td > input[type="number"] { width: 100%; }
 
 .t20-loja-construcao.hayd-ui .cons-resultado {
   display: flex;

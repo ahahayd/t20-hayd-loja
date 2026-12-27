@@ -591,15 +591,13 @@ export function linhaCartao(rotulo, valorHtml) {
 }
 
 /**
- * Dois itens só empilham se forem ambos identificados, ou ambos não
- * identificados (T20 Hayd Itens) com o mesmo item por trás: duas "Poção não
- * identificada" diferentes têm o mesmo nome e não podem virar uma pilha só.
+ * O item é uma peça única: tem melhorias, encantos ou material (loja ou T20
+ * Hayd Itens), ou está quebrado? Então não vira pilha com outro de mesmo nome.
  */
-/** O item tem melhorias, encantos ou material (loja ou T20 Hayd Itens)? */
 export function temAprimoramentos(d) {
   const f = d?.flags ?? {};
   const i = f['t20-hayd-itens'] ?? {};
-  return !!(f[MODULE_ID]?.aprimoramentos || i.melhorias?.length || i.encantos?.length || i.materiais?.length);
+  return !!(f[MODULE_ID]?.aprimoramentos || i.melhorias?.length || i.encantos?.length || i.materiais?.length || i.condicao);
 }
 
 /**
@@ -614,6 +612,11 @@ export function ehRiqueza(item) {
   return /\[\s*riqueza\s*\]/i.test(String(item?.system?.description?.value ?? ''));
 }
 
+/**
+ * Dois itens só empilham se forem ambos identificados, ou ambos não
+ * identificados (T20 Hayd Itens) com o mesmo item por trás: duas "Poção não
+ * identificada" diferentes têm o mesmo nome e não podem virar uma pilha só.
+ */
 export function mesmoSegredo(a, b) {
   const ga = a?.flags?.['t20-hayd-itens']?.naoIdentificado;
   const gb = b?.flags?.['t20-hayd-itens']?.naoIdentificado;
@@ -629,7 +632,6 @@ export function mesmoSegredo(a, b) {
  */
 export async function entregarItem(actor, itemData, origemUuid, qty, preco = 0) {
   const existing = actor.items.find(i => {
-    // Item aprimorado não empilha com nada: cada um tem as suas melhorias.
     if (temAprimoramentos(i) || temAprimoramentos(itemData)) return false;
     if (!mesmoSegredo(i, itemData)) return false;
     const flag = i.getFlag(MODULE_ID, 'sourceUuid');
@@ -1653,6 +1655,7 @@ export class ShopApplication extends Application {
       this._sellPercent = 50;
     }
     this._cartItems.clear();
+    this._contarCarrinho();
     if (this._cartApp) {
       this._cartApp._discountPercent = cfg ? this._buyPercent : 100;
       if (this._cartApp.rendered) this._cartApp.render();
@@ -2096,7 +2099,7 @@ export class ShopApplication extends Application {
       });
     }
 
-    this._openCart();
+    this._openCart(true);
   }
 
   /** Adiciona uma magia (poção/pergaminho já configurados) ao carrinho. */
@@ -2131,7 +2134,7 @@ export class ShopApplication extends Application {
       });
     }
 
-    this._openCart();
+    this._openCart(true);
   }
 
   async _craftItem(uuid) {
@@ -2176,7 +2179,7 @@ export class ShopApplication extends Application {
     if (!sourceDoc) return ui.notifications.error('Item não encontrado no compêndio.');
 
     const existing = this.actor.items.find(i => {
-      if (i.getFlag(MODULE_ID, 'aprimoramentos')) return false; // item aprimorado não empilha
+      if (temAprimoramentos(i) || !mesmoSegredo(i, sourceDoc)) return false;
       const flag = i.getFlag(MODULE_ID, 'sourceUuid');
       return flag === uuid || i.name === sourceDoc.name;
     });
@@ -2373,11 +2376,27 @@ export class ShopApplication extends Application {
     this._upgradeApp.render(true);
   }
 
-  _openCart() {
+  /**
+   * Mostra o carrinho. Ao adicionar um item (`adicionou`), quem usa tela cheia
+   * pode devolver false no gancho e continuar na vitrine: o contador do botão
+   * já diz que entrou.
+   */
+  _openCart(adicionou = false) {
+    this._contarCarrinho();
+    if (adicionou && Hooks.call('t20HaydLoja.itemNoCarrinho', this) === false) {
+      if (this._cartApp?.rendered) this._cartApp.render();
+      return;
+    }
     if (!this._cartApp || this._cartApp._closed) {
       this._cartApp = new CartApplication(this);
     }
     this._cartApp.render(true);
+  }
+
+  /** Quantas unidades esperam no carrinho, no botão dele. */
+  _contarCarrinho(html = this.element) {
+    const n = Array.from(this._cartItems.values()).reduce((soma, i) => soma + (Number(i.qty) || 1), 0);
+    html.find('.shop-carrinho-n').text(n).prop('hidden', !n);
   }
 
   /* ── Listeners ──────────────────────────────── */
@@ -2680,6 +2699,7 @@ export class ShopApplication extends Application {
       this.render();
     });
 
+    this._contarCarrinho(html);
     html.find('.btn-open-cart').on('click', () => {
       this._openCart();
     });
@@ -2811,6 +2831,7 @@ class CartApplication extends Application {
       const key = ev.currentTarget.dataset.key;
       if (!key) return;
       this.shopApp._cartItems.delete(key);
+      this.shopApp._contarCarrinho();
       this.render();
     });
 
@@ -2821,6 +2842,7 @@ class CartApplication extends Application {
       const value = Math.min(item.estoque ?? Infinity, Math.max(1, Number(ev.currentTarget.value) || 1));
       item.qty = value;
       ev.currentTarget.value = value;
+      this.shopApp._contarCarrinho();
     });
 
     html.find('.cart-qty-input').on('change', () => {
@@ -2829,6 +2851,7 @@ class CartApplication extends Application {
 
     html.find('.btn-clear-cart').on('click', () => {
       this.shopApp._cartItems.clear();
+      this.shopApp._contarCarrinho();
       this.render();
     });
 
@@ -2969,6 +2992,7 @@ class CartApplication extends Application {
     }
 
     this.shopApp._cartItems.clear();
+    this.shopApp._contarCarrinho();
     this.shopApp.render();
     this.render();
   }

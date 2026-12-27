@@ -15,9 +15,10 @@
  * conectado, que as executa uma por vez.
  */
 
+import { plural } from './plural.mjs';
 import { MODULE_ID } from './main.js';
 // Ciclo com shop-app.js: só usadas dentro das operações, depois de tudo carregado.
-import { entregarItem, debitarCarteira, creditarCarteira } from './shop-app.js';
+import { entregarItem, debitarCarteira, creditarCarteira, temAprimoramentos, mesmoSegredo } from './shop-app.js';
 import { tirarDoGrupo, devolverAoGrupo, motivoDoGrupo } from './estoque-grupo.mjs';
 
 const FLAG = 'mercador';
@@ -381,17 +382,8 @@ export function caixaEmCobre(ator) {
 export function mesmaPeca(item, dados) {
   if (item.type !== dados.type || item.name !== dados.name) return false;
   // Aprimorado (loja ou T20 Hayd Itens) não empilha: cada peça tem as suas melhorias.
-  const aprimorado = d => {
-    const f = d?.flags ?? {};
-    const i = f['t20-hayd-itens'] ?? {};
-    return !!(f[MODULE_ID]?.aprimoramentos || i.melhorias?.length || i.encantos?.length || i.materiais?.length);
-  };
-  if (aprimorado(item) || aprimorado(dados)) return false;
-  // Não identificados (T20 Hayd Itens) só empilham com o mesmo item por trás.
-  const ga = item.flags?.['t20-hayd-itens']?.naoIdentificado;
-  const gb = dados.flags?.['t20-hayd-itens']?.naoIdentificado;
-  if (ga || gb) return !!ga && !!gb && ga.nome === gb.nome;
-  return true;
+  if (temAprimoramentos(item) || temAprimoramentos(dados)) return false;
+  return mesmoSegredo(item, dados);
 }
 
 /* ─────────────────────────────────────────────
@@ -850,7 +842,7 @@ export async function gerarEstoque(ator, catalogoGeral, { substituir = true, com
     const { total, texto } = await rolar(regra.valiosos.quantos);
     const pegos = sortear(caros, total);
     for (const shopItem of pegos) escolhidos.push({ shopItem, qtd: 1 });
-    resumo.push(`${pegos.length} peça(s) acima de T$ ${regra.valiosos.acimaDe.toLocaleString('pt-BR')} (${texto})`);
+    resumo.push(`${plural(pegos.length, 'peça', 'peças')} acima de T$ ${regra.valiosos.acimaDe.toLocaleString('pt-BR')} (${texto})`);
   }
 
   // Monta os dados dos itens a partir das fontes originais.

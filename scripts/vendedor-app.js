@@ -11,6 +11,7 @@
  * conforme o estilo e chama daqui o que é só do Vendedor.
  */
 
+import { plural } from './plural.mjs';
 import { MODULE_ID } from './main.js';
 import { abrirAbastecer, variarEstoque, podeVariar } from './abastecer-app.js';
 import { AprimorarApplication } from './aprimorar-app.js';
@@ -105,7 +106,7 @@ export function dadosVendedor(ator, catalogo) {
     semPreco: pecas.filter(p => !p.final).length,
     comIdentificacao: identificacaoDisponivel(),
     podeVariar: podeVariar(ator),
-    estoque: { tipos: pecas.length, esgotados: pecas.filter(p => p.zerado).length },
+    estoque: { resumo: resumoDoEstoque(pecas) },
   };
 }
 
@@ -247,6 +248,11 @@ export function ouvirVendedor(ficha, html) {
  * "Limpar": esvazia a prateleira depois de confirmar. Com itens do
  * Abastecer e itens postos à mão juntos, dá para tirar só os do Abastecer.
  */
+function resumoDoEstoque(pecas) {
+  const esgotados = pecas.filter(p => p.zerado).length;
+  return plural(pecas.length, 'item', 'itens') + (esgotados ? `, ${plural(esgotados, 'esgotado', 'esgotados')}` : '');
+}
+
 async function limparPrateleira(ator) {
   const pecas = ator.items.filter(i => TIPOS_ESTOQUE.has(i.type));
   if (!pecas.length) return;
@@ -254,7 +260,7 @@ async function limparPrateleira(ator) {
   const misturado = doAbastecer.length > 0 && doAbastecer.length < pecas.length;
   const apagar = async lista => {
     await ator.deleteEmbeddedDocuments('Item', lista.map(i => i.id));
-    ui.notifications.info(`${ator.name}: ${lista.length} item(ns) tirado(s) da prateleira.`);
+    ui.notifications.info(`${ator.name}: ${plural(lista.length, 'item tirado', 'itens tirados')} da prateleira.`);
   };
   const buttons = {
     tudo: { icon: '<i class="fa-solid fa-broom"></i>', label: 'Tirar tudo', callback: () => apagar(pecas) },
@@ -285,7 +291,7 @@ async function reporVendedor(ator) {
     content: `
       <div class="t20-loja-qty vd-repor-dialogo">
         <p>Cada item volta à quantidade da coluna <b>Repõe</b>; as rolagens são feitas de novo.</p>
-        ${semReposicao.length ? `<label class="mc-linha"><input type="checkbox" name="tirar"> <span>Tirar os ${semReposicao.length} item(ns) sem reposição (o que ele comprou dos personagens)</span></label>` : ''}
+        ${semReposicao.length ? `<label class="mc-linha"><input type="checkbox" name="tirar"> <span>Tirar ${plural(semReposicao.length, 'item', 'itens')} sem reposição (o que ele comprou dos personagens e as peças únicas)</span></label>` : ''}
         ${temCaixa ? `<label class="mc-linha"><input type="checkbox" name="caixa" checked> <span>Dinheiro volta a ${foundry.utils.escapeHTML(cfg.caixaReposicao)} T$</span></label>` : ''}
       </div>`,
     label: 'Repor',
@@ -303,8 +309,8 @@ async function reporVendedor(ator) {
   try {
     // Sem cartão no chat: o resultado já aparece na própria prateleira.
     const r = await reporEstoque(ator, opcoes);
-    const partes = [`${r.repostos} item(ns) reposto(s)`];
-    if (r.tirados) partes.push(`${r.tirados} tirado(s)`);
+    const partes = [plural(r.repostos, 'item reposto', 'itens repostos')];
+    if (r.tirados) partes.push(plural(r.tirados, 'tirado', 'tirados'));
     if (r.caixa) partes.push(`dinheiro: ${r.caixa}`);
     ui.notifications.info(`${ator.name}: ${partes.join(', ')}.`);
   } catch (err) {

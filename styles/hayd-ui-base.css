@@ -135,6 +135,16 @@
   padding: var(--t20g-e4);
 }
 
+/* Janela v1: a textura do core deixa passar 20% do que está atrás, e o título
+   se misturava ao texto da janela de baixo. As fichas com tema próprio
+   (t20a-any) cuidam da barra delas. */
+:is(.hayd-ui, .t20g-ui).window-app:not(.t20a-any) > .window-header {
+  background: var(--t20g-s0);
+}
+:is(.hayd-ui, .t20g-ui).window-app:not(.t20a-any) > .window-header :is(.window-title, a, i) {
+  color: var(--t20g-ink);
+}
+
 /* Quem respeita `prefers-reduced-motion` não recebe transição nenhuma. */
 @media (prefers-reduced-motion: reduce) {
   :is(.hayd-ui, .t20g-ui) * {

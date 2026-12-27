@@ -19,12 +19,13 @@
  * arquivos (se instalados) e as entradas vão para a descrição do item.
  */
 
+import { plural } from './plural.mjs';
 import { MODULE_ID, pisoDaJanela, observarLargura } from './main.js';
 import {
   getShopItems, debitarCarteira, cartaoLoja, linhaCartao, moedasChips, atorUsaPlatina,
   precoDisplay, linhaPagamento, getChatRecipients, toCobre,
 } from './shop-app.js';
-import { ehV14 } from './versao.mjs';
+import { apagarChave, ehV14 } from './versao.mjs';
 
 const ITENS_ID = 't20-hayd-itens';
 
@@ -199,7 +200,7 @@ export function detectarExistentes(doc) {
   if (fi && (fi.melhorias?.length || fi.encantos?.length || fi.materiais?.length)) {
     m = Math.max(m, (fi.melhorias?.length ?? 0) + (fi.materiais?.length ?? 0));
     e = Math.max(e, fi.encantos?.length ?? 0);
-    fontes.push('Itens Superiores (t20-hayd-itens)');
+    fontes.push('T20 Hayd Itens');
   }
 
   const fl = doc.flags?.[MODULE_ID]?.aprimoramentos;
@@ -421,7 +422,8 @@ export class AprimorarApplication extends Application {
       id: `t20-loja-aprimorar-${foundry.utils.randomID(4)}`,
       title: 'Itens Superiores e Encantados',
       width: 720,
-      height: 640,
+      // A lista fica com o que sobra dos preços: em tela alta, a janela cresce.
+      height: Math.max(640, Math.min(820, (globalThis.innerHeight || 700) - 60)),
       resizable: true,
       classes: ['t20-loja-window', 't20-loja-aprimorar'],
       scrollY: ['.apr-lista', '.apr-entradas'],
@@ -701,14 +703,14 @@ export class AprimorarApplication extends Application {
         <button type="button" class="apr-custom-add"><i class="fas fa-plus"></i> Adicionar entrada</button>`;
 
     const detecTexto = detec.fontes.length
-      ? `Detectado: <b>${detec.m}</b> melhoria(s) e <b>${detec.e}</b> encanto(s) (${detec.fontes.join(', ')}). Ajuste se necessário.`
+      ? `Detectado: <b>${plural(detec.m, 'melhoria', 'melhorias')}</b> e <b>${plural(detec.e, 'encanto', 'encantos')}</b> (${detec.fontes.join(', ')}). Ajuste se necessário.`
       : 'Nada detectado. Informe quantos o item já tem.';
 
     const modoApi = data.comApi
-      ? 'Entram no item pelo t20-hayd-itens e ficam listadas na descrição.'
+      ? 'Já valem na ficha e ficam listadas na descrição do item.'
       : upgradesNativosDisponiveis()
-        ? 't20-hayd-itens inativo: as entradas que o sistema tem entram como melhorias nativas do item; todas ficam listadas na descrição e o preço é ajustado.'
-        : 't20-hayd-itens inativo: as entradas ficam listadas na descrição e o preço é ajustado.';
+        ? 'Sem o módulo T20 Hayd Itens, as entradas que o sistema tem entram como melhorias nativas do item; todas ficam listadas na descrição e o preço é ajustado.'
+        : 'Sem o módulo T20 Hayd Itens, as entradas ficam listadas na descrição e o preço é ajustado.';
 
     return `
       <header class="apr-cabecalho">
@@ -779,12 +781,13 @@ export class AprimorarApplication extends Application {
     if (this._etapa !== 'configurar') return;
     const calc = this._calcular(_catalogo);
     const tp = v => precoDisplay(v * calc.qtd);
-    html.find('.apr-p-m').text(`${calc.eM} → ${calc.totalM} (+${tp(calc.deltaM)})`);
-    html.find('.apr-p-e').text(`${calc.eE} → ${calc.totalE} (+${tp(calc.deltaE)})`);
+    const contagem = (antes, depois, delta) => (depois === antes ? String(antes) : `${antes} → ${depois} (+${tp(delta)})`);
+    html.find('.apr-p-m').text(contagem(calc.eM, calc.totalM, calc.deltaM));
+    html.find('.apr-p-e').text(contagem(calc.eE, calc.totalE, calc.deltaE));
     // Acima da tabela oficial (4 melhorias / 3 encantos) o preço é extrapolado
     html.find('.apr-alerta-m').prop('hidden', calc.totalM <= 4);
     html.find('.apr-alerta-e').prop('hidden', calc.totalE <= 3);
-    html.find('.apr-p-mat').text(`+${tp(calc.deltaMat)}`);
+    html.find('.apr-p-mat').text(calc.deltaMat ? `+${tp(calc.deltaMat)}` : '0 TP');
     html.find('.apr-p-final').text(`${precoDisplay(calc.precoFinal)}${calc.qtd > 1 ? ' cada' : ''}`);
     html.find('.apr-p-base').text(formatarCusto(calc.baseCobre));
     const saldo = toCobre(...(w => [w.to, w.tp, w.tc])(this.shopApp._wealthInfo()));
@@ -948,7 +951,7 @@ export class AprimorarApplication extends Application {
       const item = await aplicarAprimoramento(this.actor, this._alvo, calc);
       if (!item) return;
       // Peça aprimorada é única: não volta ao repor o estoque.
-      await item.update({ [`flags.${MODULE_ID}.-=reposicao`]: null });
+      await item.update(apagarChave(`flags.${MODULE_ID}.reposicao`));
       ui.notifications.info(`${item.name}: aprimorado; novo valor ${precoDisplay(calc.precoFinal)}.`);
       return this.close();
     }
@@ -994,7 +997,7 @@ export class AprimorarApplication extends Application {
         <div class="t20l-item"><img src="${item.img}" alt="" />${escapar(item.name)}${calc.qtd > 1 ? ` <em>×${calc.qtd}</em>` : ''}</div>
         <div class="t20l-aprim-titulo">Adicionado</div>
         ${lista}
-        ${linhaCartao('Total', `<b>${calc.totalM}</b> melhoria(s) · <b>${calc.totalE}</b> encanto(s)`)}
+        ${linhaCartao('Total', `<b>${plural(calc.totalM, 'melhoria', 'melhorias')}</b> · <b>${plural(calc.totalE, 'encanto', 'encantos')}</b>`)}
         ${linhaCartao('Novo valor', `<b>${precoDisplay(calc.precoFinal)}</b>`)}
         ${forma}
         ${linhaCartao('Total pago', `<b>${formatarCusto(calc.custoCobre)}</b>`)}

@@ -11,13 +11,14 @@
  * na aba de atores ou no token) abre a loja dele.
  */
 
+import { plural } from './plural.mjs';
 import { MODULE_ID, abrirLojaDoMercador } from './main.js';
 import { getShopItems, cartaoLoja, linhaCartao, precoDisplay } from './shop-app.js';
 import { dadosVendedor, ouvirVendedor, soltarNoVendedor, moedasDoComercio } from './vendedor-app.js';
 import { verNegociacoes } from './troca-app.js';
 import {
   ehMercador, ehVendedor, ESTILOS, TIPO_MERCADOR, COMUNIDADES, configPadrao, configMercador, gerarEstoque, itensDoEstoque,
-  itemIlimitado, caixaEmCobre, qtdEmEstoque, TIPOS_ESTOQUE, precoDaPeca,
+  itemIlimitado, caixaEmCobre, qtdEmEstoque, TIPOS_ESTOQUE, precoDaPeca, mesmaPeca,
 } from './mercador.mjs';
 
 /* ─────────────────────────────────────────────
@@ -41,7 +42,16 @@ export class MercadorDados extends foundry.abstract.TypeDataModel {
       }),
     };
   }
+
+  /**
+   * O Tormenta20 1.6 compara Força e Destreza do dono para rotular o ataque de
+   * cada arma, e a ficha inteira quebrava com uma arma à venda. Fora do esquema:
+   * não vai para o banco nem para o getRollData.
+   */
+  get atributos() { return SEM_ATRIBUTOS; }
 }
+
+const SEM_ATRIBUTOS = Object.freeze(Object.fromEntries(['for', 'des', 'con', 'int', 'sab', 'car'].map((a) => [a, Object.freeze({ value: 0 })])));
 
 /** Registra o tipo, a ficha e as regras de criação. Chamado no init. */
 export function registrarTipoMercador() {
@@ -324,7 +334,7 @@ export class MercadorFicha extends ActorSheetV1 {
         content: cartaoLoja({ icone: def.icone, titulo: 'abriu a loja com estoque novo', ator: this.actor.name, corpo }),
         whisper: game.users.filter(u => u.isGM).map(u => u.id),
       });
-      ui.notifications.info(`${this.actor.name}: ${r.adicionados} item(ns) no estoque.`);
+      ui.notifications.info(`${this.actor.name}: ${plural(r.adicionados, 'item', 'itens')} no estoque.`);
     } catch (err) {
       console.error(`${MODULE_ID} | Falha ao gerar estoque`, err);
       ui.notifications.error('Não foi possível gerar o estoque (veja o console).');
@@ -343,8 +353,7 @@ export class MercadorFicha extends ActorSheetV1 {
     }
     const criar = [];
     for (const dados of lista) {
-      const igual = this.actor.items.find(i => i.type === dados.type && i.name === dados.name
-        && !i.getFlag(MODULE_ID, 'aprimoramentos') && !dados.flags?.[MODULE_ID]?.aprimoramentos);
+      const igual = this.actor.items.find(i => mesmaPeca(i, dados));
       const qtd = Math.max(1, Number(dados.system?.qtd) || 1);
       if (igual && !itemIlimitado(igual)) await igual.update({ 'system.qtd': qtdEmEstoque(igual) + qtd });
       else if (!igual) criar.push(dados);
