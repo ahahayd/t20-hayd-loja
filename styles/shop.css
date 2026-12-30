@@ -1206,6 +1206,8 @@ ul.currency li.t20-loja-atalho > a:focus-visible {
 .cons-totais dd { margin: 0; font-size: 0.8125rem; font-weight: 600; color: var(--t20g-ink-2); font-variant-numeric: tabular-nums; }
 .cons-total-tempo dd, .cons-total-custo dd { font-size: 0.9375rem; font-weight: 700; color: var(--t20g-ink); }
 .cons-total-custo dd { white-space: nowrap; }
+.cons-totais div[hidden] { display: none; }
+.t20-loja-construcao .cons-t-tempo.too-expensive,
 .t20-loja-construcao .cons-t-custo.too-expensive { color: var(--t20g-perigo); }
 
 .cons-acoes { display: flex; gap: var(--t20g-e2); flex: 0 0 auto; }

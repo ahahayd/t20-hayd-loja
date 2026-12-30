@@ -346,8 +346,8 @@ Hooks.once('init', () => {
     abrirLojaDoMercador: (mercador) => abrirLojaDoMercador(mercador),
     /** O ator é um Mercador (a loja, não um freguês)? */
     ehMercador: (actor) => ehMercador(actor),
-    /** Abre a loja do ator já com "Planejar construção" ligado. */
-    abrirConstrucao: (actor) => abrirConstrucao(actor),
+    /** Abre a loja do ator já com "Planejar construção" ligado. `limite` ({ dias, nome }): quantos dias de trabalho há. */
+    abrirConstrucao: (actor, limite) => abrirConstrucao(actor, limite),
   };
 
   /* Linhas da tabela da loja: partial usado tanto no render completo quanto
@@ -627,7 +627,7 @@ function abrirVitrine(actor, mercadorId = null) {
 }
 
 /** Abre a vitrine do ator, ou aproveita a que já está aberta, no planejador. */
-async function abrirConstrucao(actor) {
+async function abrirConstrucao(actor, limite = null) {
   let loja = Object.values(ui.windows).find(w => w instanceof ShopApplication && w.actor.id === actor.id);
   if (!loja) {
     if (!lojaGeralLiberada() && !mercadoresDisponiveis().some(m => !ehVendedor(m.ator))) {
@@ -641,6 +641,7 @@ async function abrirConstrucao(actor) {
   loja.bringToTop();
   if (loja._construcaoApp) loja._construcaoApp.bringToTop();
   else loja._alternarConstrucao(true);
+  if (limite) loja._construcaoApp.definirLimite(limite);
 }
 
 /** A loja geral está liberada para este usuário? */

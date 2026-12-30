@@ -232,6 +232,18 @@ export class ConstrucaoApplication extends Application {
     this._sincronizarSessao();
     this._timerGravacao = null;
     this._concluindo = false;
+    this._limite = null;
+  }
+
+  /** Dias de trabalho disponíveis, dados por quem abriu a janela (o tempo entre aventuras do GMTools). */
+  definirLimite(limite) {
+    this._limite = Number.isFinite(limite?.dias) ? { ...limite } : null;
+    if (this.rendered) this._atualizarTotais(this.element);
+  }
+
+  /** Quanto a lista passa do limite, em horas. */
+  _excesso(tempoHoras) {
+    return this._limite ? Math.max(0, tempoHoras - this._limite.dias * this._prefs.horasPorDia) : 0;
   }
 
   /** Trocas feitas com a janela fechada estão nas mensagens. */
@@ -528,6 +540,9 @@ export class ConstrucaoApplication extends Application {
     const saldo = this._saldoCobre();
     html.find('.cons-t-custo').text(formatarCusto(resumo.custoCobre)).toggleClass('too-expensive', resumo.custoCobre > saldo);
     html.find('.cons-t-tempo').text(formatarTempo(resumo.tempoHoras, this._prefs));
+    html.find('.cons-t-tempo').toggleClass('too-expensive', this._excesso(resumo.tempoHoras) > 0);
+    html.find('.cons-total-limite').prop('hidden', !this._limite).attr('data-tooltip', this._limite?.nome || null);
+    if (this._limite) html.find('.cons-t-limite').text(formatarTempo(this._limite.dias * this._prefs.horasPorDia, this._prefs));
     html.find('.cons-t-testes').text(resumo.testes);
     html.find('.cons-t-saldo').text(formatarCusto(saldo));
     html.find('.cons-concluir').prop('disabled', !this._linhas.length);
@@ -734,6 +749,8 @@ export class ConstrucaoApplication extends Application {
     const texto = `Gastar até <strong>${formatarCusto(resumo.custoCobre)}</strong>
       e <strong>${formatarTempo(resumo.tempoHoras, prefs)}</strong>${prefs.rolarTestes
         ? `, com <strong>${resumo.testes}</strong> teste${resumo.testes === 1 ? '' : 's'}` : ''}?`;
+    const excesso = this._excesso(resumo.tempoHoras);
+    const aviso = excesso ? `<p class="cons-previa-falta">Passa ${formatarTempo(excesso, prefs)} do tempo disponível.</p>` : '';
     return new Promise(fim => {
       // O Dialog chama `close` depois de qualquer botão; ao seguir para os
       // efeitos de uso, quem responde é o diálogo seguinte.
@@ -753,7 +770,7 @@ export class ConstrucaoApplication extends Application {
       };
       new Dialog({
         title: 'Concluir construção',
-        content: `<div class="t20-loja-craft-dialog"><p>${texto}</p>${prefs.rolarTestes
+        content: `<div class="t20-loja-craft-dialog"><p>${texto}</p>${aviso}${prefs.rolarTestes
           ? '<p>Um a um abre a janela de uso em cada teste, para somar bônus. Rolar todos usa o método padrão.</p>' : ''}</div>`,
         buttons,
         close: () => { if (!seguiu) fim(null); },
@@ -1053,6 +1070,14 @@ export class ConstrucaoApplication extends Application {
     await this._gravarPlano();
 
     await this._publicarCartao(resultados, { custoCobre, tempoHoras, saldo: { to, tp, tc, tl: wealth.tl }, troco, pago });
+
+    const dias = Math.round((tempoHoras / prefs.horasPorDia) * 100) / 100;
+    // Para outros módulos: o que ficou pronto e quanto tempo levou.
+    Hooks.callAll(`${MODULE_ID}.construcaoConcluida`, {
+      ator: this.actor, limite: this._limite, dias, custoCobre,
+      itens: resultados.map(r => ({ nome: r.linha.nome, uuid: r.linha.uuid, prontas: r.prontas, total: r.total })),
+    });
+    if (this._limite) this._limite = { ...this._limite, dias: Math.max(0, this._limite.dias - dias) };
 
     const prontas = resultados.reduce((soma, r) => soma + r.prontas, 0);
     const faltam = resultados.reduce((soma, r) => soma + Math.max(0, r.faltam), 0);

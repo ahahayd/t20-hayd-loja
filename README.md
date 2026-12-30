@@ -75,6 +75,7 @@ const loja = game.modules.get("t20-hayd-loja").api;
 
 loja.abrirLoja(ator);                 // abre a loja para o personagem
 loja.abrirConstrucao(ator);           // abre a loja já em "Planejar construção"
+loja.abrirConstrucao(ator, { dias: 30, nome: "Inverno" }); // idem, mostrando quantos dias de trabalho há
 loja.abrirLojaDoMercador(mercador);   // abre a loja de um Comércio
 loja.ehMercador(ator);                // o ator é um Comércio?
 ```
